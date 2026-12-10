@@ -106,6 +106,10 @@ function sardine(p: LitCanvas): void {
 
 let base: HTMLCanvasElement | null = null;
 
+const HINT = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+  ? 'Appui long : action par défaut'
+  : 'Clic droit : action par défaut   M : son   . : passer';
+
 function paint(): HTMLCanvasElement {
   const p = new LitCanvas(TW, TH);
   p.ambient = [0.35, 0.28, 0.38];
@@ -196,5 +200,5 @@ export function drawTitle(g: CanvasRenderingContext2D, t: number, panel: { top: 
   g.fillRect(90, top, 140, h);
   g.fillStyle = 'rgba(255,200,120,0.5)';
   g.fillRect(90, top, 140, 1); g.fillRect(90, top + h - 1, 140, 1);
-  if (panel.bottom < 176) font.draw(g, 'Clic droit : action par défaut   M : son   . : passer', TW / 2, 186, '#b89ab8', { align: 'center', outline: '#10081c' });
+  if (panel.bottom < 176) font.draw(g, HINT, TW / 2, 186, '#b89ab8', { align: 'center', outline: '#10081c' });
 }

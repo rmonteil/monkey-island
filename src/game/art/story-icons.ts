@@ -93,6 +93,12 @@ export const STORY_ICONS = {
     p.rect(22, 3, 2, 13, PAPER, 0.8);
     p.rect(11, 7, 10, 3, P.gold, 0.7);
   }),
+  /** The key of Fort-Paperasse: big, iron, with a binder ring for a bow. */
+  cleFort: draw((p) => {
+    p.fill(3, 4, 15, 16, (x, y) => { const d = Math.hypot(x - 9, y - 10); return d > 3 && d < 6; }, STEELR, (x, y) => clamp01(0.6 - (x - 9) * 0.04 - (y - 10) * 0.04));
+    p.rect(14, 9, 15, 3, STEELR, (_x, y) => (y === 9 ? 0.8 : 0.4));
+    p.rect(24, 12, 2, 4, STEELR, 0.4); p.rect(27, 12, 2, 3, STEELR, 0.4);
+  }),
   /** Alexandrin, ready to perch. */
   perroquet: draw((p) => {
     p.ellipse(15, 10, 5, 6, SCARLET, (x) => clamp01(0.55 + (15 - x) * 0.06));

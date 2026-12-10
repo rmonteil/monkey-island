@@ -104,7 +104,11 @@ export async function duel(game: Game, spec: DuelSpec): Promise<boolean> {
   let turn = 0;
   let bag: Attack[] = [];
   const draw = () => {
-    if (!bag.length) bag = shuffle(spec.attacks);
+    if (!bag.length) {
+      bag = shuffle(spec.attacks);
+      // A teaching opponent leads with what the hero has yet to learn (popped from the end).
+      if (spec.teaches) bag.sort((a, b) => Number(!game.knows(`r:${a.riposte}`)) - Number(!game.knows(`r:${b.riposte}`)));
+    }
     return bag.pop()!;
   };
 
@@ -181,16 +185,11 @@ export async function duel(game: Game, spec: DuelSpec): Promise<boolean> {
       const known = ripostesKnown(game);
       const ri = await game.choose([...known.map((r) => r.text), FUMBLE]);
       const answer = known[ri];
-      if (!answer) {
+      if (!answer || answer.id !== atk.riposte) {
         await clash(2);
         pos--;
         banner('Recul !');
-        await opp.say(FUMBLE_REPLY);
-      } else if (answer.id !== atk.riposte) {
-        await clash(2);
-        pos--;
-        banner('Recul !');
-        await opp.say(pick(spec.badRhyme, turn, 'Une rime pauvre !'));
+        await opp.say(answer ? pick(spec.badRhyme, turn, 'Une rime pauvre !') : FUMBLE_REPLY);
         if (spec.teaches && !game.knows(`r:${atk.riposte}`)) {
           const right = RIPOSTES.get(atk.riposte);
           if (right) {

@@ -103,3 +103,18 @@ export const PRIM: Track = {
     A#2 _ F2 _ A#2 _ F2 _  F2 _ C3 _ F2 _ C3 _
     D#2 _ A#2 _ D#2 _ G2 _ F2 _ C3 _ A#2 _ _ _`),
 };
+
+/** Title screen: a rollicking hornpipe in D, full sail (2/4). */
+export const TITLE_THEME: Track = {
+  bpm: 152, steps: 2, leadWave: 'square', ambient: 'waves', volume: 0.6,
+  lead: seq(`
+    D5 F#5 A5 F#5  D5 _ A4 _    B4 D5 G5 D5    B4 _ G4 _
+    A4 C#5 E5 A5   G5 F#5 E5 D5 C#5 E5 A4 C#5  E5 _ _ _
+    D5 F#5 A5 D6   C#6 B5 A5 G5 F#5 A5 D5 F#5  G5 _ E5 _
+    F#5 D5 E5 C#5  D5 B4 C#5 A4 D5 _ A4 _      D5 _ _ _`),
+  bass: seq(`
+    D3 A3 D3 A3   D3 A3 D3 A3   G2 D3 G2 D3   G2 D3 G2 D3
+    A2 E3 A2 E3   A2 E3 A2 E3   A2 E3 A2 E3   A2 C#3 E3 A2
+    D3 A3 D3 A3   D3 A3 F#3 A3  D3 A3 D3 A3   G2 D3 G2 D3
+    D3 A3 A2 E3   G2 D3 A2 E3   D3 A3 D3 A3   D3 _ _ _`),
+};

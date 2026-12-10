@@ -110,6 +110,8 @@ export class Game {
   private shakeLeft = 0;
   /** Extra layer drawn over the room and under the speech (duel gauge…). */
   overlay: ((g: CanvasRenderingContext2D) => void) | null = null;
+  /** Drawn behind menu cards instead of black (the title screen); gets the panel rows to frame. */
+  backdrop: ((g: CanvasRenderingContext2D, time: number, panel: { top: number; bottom: number }) => void) | null = null;
   private iconCache = new Map<string, HTMLCanvasElement>();
   private bgCache = new Map<string, HTMLCanvasElement>();
   /** Black overlay over the room, 0..1, animated towards fadeTarget. */
@@ -357,7 +359,7 @@ export class Game {
     this.hover = null;
     this.uiHover = null;
     if (this.card?.options) {
-      const i = Math.floor((y - MENU_Y) / 12);
+      const i = Math.floor((y - this.menuY()) / 12);
       this.card.hot = inside && i >= 0 && i < this.card.options.length ? i : undefined;
     }
     if (!inside || !this.room) return;
@@ -418,7 +420,7 @@ export class Game {
     if (this.card) {
       const c = this.card;
       if (c.options) {
-        const i = Math.floor((y - MENU_Y) / 12);
+        const i = Math.floor((y - this.menuY()) / 12);
         if (i < 0 || i >= c.options.length) return;
         audio.sfx('blip');
         this.card = null;
@@ -559,16 +561,27 @@ export class Game {
     this.drawCursor();
   }
 
+  /** Top of the menu options: lifted when there are many, so they stay on screen. */
+  private menuY(): number {
+    return Math.min(MENU_Y, HEIGHT - 4 - (this.card?.options?.length ?? 0) * 12);
+  }
+
   private drawCard(): void {
     const g = this.g;
-    g.fillStyle = '#000';
-    g.fillRect(0, 0, WIDTH, HEIGHT);
     const { lines, options, hot } = this.card!;
+    if (options && this.backdrop) {
+      const my = this.menuY();
+      this.backdrop(g, this.time, { top: Math.max(8, my - 8 - lines.length * 12) - 4, bottom: my + options.length * 12 });
+    } else {
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, WIDTH, HEIGHT);
+    }
     if (options) {
       // Title menu: text at the top, options below.
-      const top = Math.max(8, MENU_Y - 8 - lines.length * 12);
-      lines.forEach((l, i) => font.draw(g, l, WIDTH / 2, top + i * 12, i === 0 ? '#f7e26b' : '#ffffff', { align: 'center' }));
-      options.forEach((o, i) => font.draw(g, o, WIDTH / 2, MENU_Y + i * 12, i === hot ? COLORS.choiceHot : COLORS.choice, { align: 'center' }));
+      const my = this.menuY();
+      const top = Math.max(8, my - 8 - lines.length * 12);
+      lines.forEach((l, i) => font.draw(g, l, WIDTH / 2, top + i * 12, i === 0 ? '#f7e26b' : '#ffffff', { align: 'center', outline: this.backdrop ? '#1a0a1e' : undefined }));
+      options.forEach((o, i) => font.draw(g, o, WIDTH / 2, my + i * 12, i === hot ? COLORS.choiceHot : COLORS.choice, { align: 'center', outline: this.backdrop ? '#1a0a1e' : undefined }));
       return;
     }
     const top = HEIGHT / 2 - (lines.length * 12) / 2;

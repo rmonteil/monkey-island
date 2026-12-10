@@ -4,6 +4,9 @@ import { duel } from './engine/duel';
 import { createHero } from './game/hero';
 import { ITEMS } from './game/items';
 import { LEVELS } from './game/levels';
+import { audio } from './engine/audio';
+import { drawTitle } from './game/art/title';
+import { TITLE_THEME } from './game/music-story';
 
 /** Autosave of the game in progress. */
 const SAVE_KEY = 'sardine-save-v1';
@@ -35,10 +38,14 @@ game.onFinish = async () => {
 
 startLoop((dt) => game.update(dt), () => game.render());
 
-const TITLE = ['La Sardine Borgne', '', 'Une aventure de Gaspard Lacrevette', '', 'Clic droit : action par défaut   M : son   . : passer'];
 
 async function titleMenu(): Promise<void> {
+  game.backdrop = drawTitle;
+  audio.play(TITLE_THEME);
+  // A first click unlocks the sound (browser rule), so the theme plays under the menu.
+  await game.menu([], ['Cliquer pour commencer']);
   for (;;) {
+    game.backdrop = drawTitle;
     const reached = LEVELS.filter((l) => chapters[l.id]);
     const options: [string, () => Promise<void>][] = [];
     if (save) {
@@ -59,10 +66,14 @@ async function titleMenu(): Promise<void> {
     if (reached.length > 1) options.push(['Chapitres', async () => {
       const i = await game.menu(['Chapitres'], [...reached.map((l, k) => `${k + 1}. ${l.title}`), 'Retour']);
       if (i >= reached.length) throw BACK;
+      game.backdrop = null;
       await game.startLevel(reached[i].id, chapters[reached[i].id]);
     }]);
-    const i = await game.menu(TITLE, options.map((o) => o[0]));
-    try { return await options[i][1](); } catch (e) { if (e !== BACK) throw e; }
+    const i = await game.menu([], options.map((o) => o[0]));
+    try {
+      if (options[i][0] !== 'Chapitres') game.backdrop = null;
+      return await options[i][1]();
+    } catch (e) { if (e !== BACK) throw e; }
   }
 }
 const BACK = Symbol('back');

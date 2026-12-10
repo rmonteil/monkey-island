@@ -3,6 +3,7 @@ import type { Game } from '../../engine/game';
 import { paintTavernLit, FIRE, LAMPS } from '../art/tavern-lit';
 import { envFrom } from '../../engine/envs';
 import { createBarkeep } from '../npcs';
+import { voice } from '../../engine/actor';
 import { TAVERN } from '../music';
 
 /** Inside the Sardine Borgne: fireplace, a sleeping pirate, the counter. */
@@ -62,6 +63,43 @@ function drawBack(g: CanvasRenderingContext2D, game: Game): void {
 }
 
 const mother = createBarkeep(262, 92);
+/** Jambe-de-Bois Lucien is painted into the background; this is his voice. */
+const lucien = voice('lucien', 160, 84, '#e0b050', 0);
+
+/** End of chapter 1: Gaspard's hiccup wakes Lucien, who tells the story. */
+export async function lucienWakes(g: Game): Promise<void> {
+  g.sfx('hic');
+  g.shake(0.6);
+  await g.say('HIC !');
+  await g.wait(300);
+  await lucien.say("À l'abordage ! Les tonneaux d'abord ! Les femmes et les perroquets ensuite !");
+  await lucien.say("... Ah. C'est la taverne. Qui c'est qui a hoqueté comme un canon de trente-six ?");
+  await g.say('Gaspard Lacrevette, futur pirate. Enchanté.');
+  await lucien.say("Un futur pirate ? Ha ! Y a plus de pirates, petit. Y a que des pirates agréés.");
+  await lucien.say('Depuis que la Baronne Tampon-Duroc a racheté l\'archipel, faut une licence pour piller. Avec photo.');
+  await g.say('Et le capitaine du portrait ? Barbe-Grise ?');
+  await lucien.say('Pas disparu en mer, petit. Arrêté. « Piraterie sans licence. »');
+  await lucien.say("Il est au cachot de Fort-Paperasse, sur l'Île Tamponnée, depuis dix ans. J'étais son second.");
+  await mother.say('Et il me doit toujours trois tournées.');
+  await mother.say('Écoute-moi, mon petit. Tu veux être pirate ? Ramène-moi Barbe-Grise.');
+  await mother.say('Il m\'a laissé son navire en gage, la Vieille Godasse. Tiens, voilà le titre de propriété.');
+  g.addItem('titre');
+  await mother.say("Et prends l'ardoise. Qu'il voie bien ce qu'il doit, quand tu le trouveras.");
+  g.addItem('ardoise');
+  await g.say('Un navire ! J\'ai un navire ! Il est où ?');
+  await lucien.say('En fourrière. Comme tout le reste. Zzzz...');
+  g.flags.lucienWoke = true;
+  await g.wait(600);
+  await g.showCard([
+    'Fin du chapitre 1',
+    '',
+    'Gaspard a un chapeau, un grog dans l\'estomac',
+    'et un navire en fourrière.',
+    '',
+    'Le lendemain matin...',
+  ]);
+  await g.completeLevel();
+}
 mother.hotspot = {
   id: 'barkeep', name: 'mère Trognon', area: { x: 248, y: 56, w: 30, h: 36 },
   walkTo: { x: 252, y: 130 }, face: 'up', defaultVerb: 'talk',
@@ -132,7 +170,7 @@ export const tavern: Room = {
     { ...FIRE, color: [2.4, 1.15, 0.45], radius: 260 },
     ...LAMPS.map((l) => ({ ...l, color: [1.3, 0.85, 0.42] as [number, number, number], radius: 120 })),
   ]),
-  actors: [mother],
+  actors: [mother, lucien],
   hotspots: [
     {
       id: 'exit', name: 'porte', area: { x: 6, y: 52, w: 32, h: 56 },
@@ -166,6 +204,11 @@ export const tavern: Room = {
       verbs: {
         look: (g) => g.say('Un vieux pirate avec une jambe de bois. Il ronfle comme une corne de brume.'),
         talk: async (g) => {
+          if (g.flags.lucienWoke) {
+            await g.say('Lucien ?');
+            await lucien.say('Zzzz... Les rimes... toujours finir sur la bonne rime... Zzzz...');
+            return;
+          }
           await g.say('Excusez-moi, monsieur ?');
           await g.say('...');
           await g.say("Il marmonne quelque chose à propos d'une jambe qui le gratte. Laquelle, mystère.");

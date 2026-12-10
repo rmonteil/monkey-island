@@ -5,6 +5,7 @@ import { clampToPoly, pointInPoly, type Pt } from './geom';
 import { paintCanvas } from './sprite';
 import type { Actor } from './actor';
 import { audio, type Sfx } from './audio';
+import type { Level } from './level';
 import {
   VERB_GRID, VERB_LABELS,
   type Facing, type Handler, type Hotspot, type Interactive, type Item, type Room, type Verb,
@@ -56,12 +57,31 @@ type UiHit =
   | { kind: 'verb'; verb: Verb }
   | { kind: 'slot'; index: number }
   | { kind: 'arrow'; dir: -1 | 1 }
-  | { kind: 'choice'; index: number };
+  | { kind: 'choice'; index: number }
+  | { kind: 'page'; dir: -1 | 1 };
+
+interface Choice {
+  options: string[];
+  /** Wrapped lines of each option. */
+  lines: string[][];
+  /** Option indices shown on each page. */
+  pages: number[][];
+  page: number;
+  resolve: (i: number) => void;
+}
+
+/** Lines available for dialogue options under the room. */
+const CHOICE_ROWS = 5;
+const MENU_Y = 120;
 
 export interface GameState {
   room: string;
   inventory: string[];
   flags: Record<string, boolean | number | string>;
+  /** Current chapter (see Level). Missing in saves from the prototype. */
+  level?: string;
+  /** Duel lines the hero has learned ("a:<id>" attacks, "r:<id>" ripostes). */
+  known?: string[];
 }
 
 /**
@@ -84,8 +104,12 @@ export class Game {
   private invScroll = 0;
   private busy = 0;
   private actionToken = 0;
-  private choice: { options: string[]; resolve: (i: number) => void } | null = null;
-  private card: { lines: string[]; resolve: () => void } | null = null;
+  private choice: Choice | null = null;
+  private card: { lines: string[]; resolve: (i: number) => void; options?: string[]; hot?: number } | null = null;
+  /** Seconds of screen shake left. */
+  private shakeLeft = 0;
+  /** Extra layer drawn over the room and under the speech (duel gauge…). */
+  overlay: ((g: CanvasRenderingContext2D) => void) | null = null;
   private iconCache = new Map<string, HTMLCanvasElement>();
   private bgCache = new Map<string, HTMLCanvasElement>();
   /** Black overlay over the room, 0..1, animated towards fadeTarget. */
@@ -96,14 +120,26 @@ export class Game {
   /** True while the title card is shown. */
   onTitle = false;
   onSave?: (state: GameState, hero: { x: number; y: number }) => void;
+  /** Called with a copy of the state at the start of every chapter. */
+  onCheckpoint?: (level: string, state: GameState) => void;
+  /** Called after the last chapter is completed. */
+  onFinish?: () => Promise<void>;
+  readonly rooms: Record<string, Room> = {};
+  private roomLevel = new Map<string, string>();
 
   constructor(
     canvas: HTMLCanvasElement,
     readonly hero: Actor,
-    readonly rooms: Record<string, Room>,
+    readonly levels: Level[],
     readonly items: Record<string, Item>,
     initial: GameState,
   ) {
+    for (const lv of levels) for (const [id, room] of Object.entries(lv.rooms)) {
+      if (this.rooms[id]) throw new Error(`Salle en double : ${id}`);
+      this.rooms[id] = room;
+      this.roomLevel.set(id, lv.id);
+    }
+    initial.level ??= this.roomLevel.get(initial.room) ?? levels[0].id;
     this.screen = new Screen(canvas);
     this.g = this.screen.ctx;
     this.pointer = trackPointer(this.screen);
@@ -137,6 +173,9 @@ export class Game {
   /** True when the player has control and the hero stands still. */
   get idle(): boolean { return this.busy === 0 && !this.hero.walking && !this.card; }
 
+  /** Shake the room view (hiccups, cannon shots, crashes). */
+  shake(seconds = 0.5): void { this.shakeLeft = seconds; }
+
   /** Pause a script for a while. */
   wait(ms: number): Promise<void> { return new Promise((r) => setTimeout(r, ms)); }
 
@@ -152,7 +191,9 @@ export class Game {
     this.busy++;
     if (this.room) await this.fadeTo(1);
     this.room = this.rooms[id];
+    if (!this.room) throw new Error(`Salle inconnue : ${id}`);
     this.state.room = id;
+    this.overlay = null;
     let bg = this.bgCache.get(id);
     if (!bg) this.bgCache.set(id, (bg = this.room.paint()));
     this.background = bg;
@@ -170,9 +211,59 @@ export class Game {
     this.save();
   }
 
-  /** Paint the other rooms' backgrounds in idle time so doors open instantly. */
+  get level(): Level {
+    return this.levels.find((l) => l.id === this.state.level) ?? this.levels[0];
+  }
+
+  /**
+   * Start a chapter: chapter card, fresh state (or a saved checkpoint),
+   * first room, intro. Flags and duel knowledge carry over from the
+   * previous chapter unless a checkpoint is given.
+   */
+  async startLevel(id: string, checkpoint?: GameState): Promise<void> {
+    const lv = this.levels.find((l) => l.id === id);
+    if (!lv) throw new Error(`Chapitre inconnu : ${id}`);
+    this.busy++;
+    if (this.room) await this.fadeTo(1);
+    const n = this.levels.indexOf(lv) + 1;
+    await this.showCard([`Chapitre ${n}`, '', lv.title, ...(lv.subtitle ? [lv.subtitle] : []), '', '']);
+    const fresh = !checkpoint;
+    if (checkpoint) this.state = structuredClone(checkpoint);
+    else {
+      const known = new Set([...(this.state.known ?? []), ...(lv.known ?? [])]);
+      this.state = {
+        room: lv.start.room, level: id,
+        inventory: [...(lv.inventory ?? [])],
+        flags: { ...this.state.flags, ...lv.flags },
+        known: [...known],
+      };
+      this.onCheckpoint?.(id, structuredClone(this.state));
+    }
+    this.invScroll = 0;
+    lv.setup?.(this.state);
+    this.busy--;
+    await this.enterRoom(lv.start.room, lv.start.at, lv.start.facing ?? 'down');
+    this.prewarm();
+    if (fresh && lv.intro) await this.cutscene(lv.intro);
+  }
+
+  /** Finish the current chapter and move on to the next (or the ending). */
+  async completeLevel(): Promise<void> {
+    const i = this.levels.indexOf(this.level);
+    const next = this.levels[i + 1];
+    if (next) await this.startLevel(next.id);
+    else {
+      this.busy++;
+      await this.fadeTo(1);
+      await this.onFinish?.();
+      this.busy--;
+    }
+  }
+
+  /** Paint the chapter's other backgrounds in idle time so doors open instantly. */
   prewarm(): void {
-    const todo = Object.keys(this.rooms).filter((id) => !this.bgCache.has(id));
+    const level = this.state.level;
+    const todo = Object.keys(this.rooms).filter((id) => !this.bgCache.has(id) && this.roomLevel.get(id) === level);
     const next = () => {
       const id = todo.shift();
       if (!id) return;
@@ -192,23 +283,43 @@ export class Game {
     try { await fn(this); } finally { this.busy--; this.save(); }
   }
 
-  /** Show dialogue options in place of the verbs; the hero says the chosen line. */
-  async choose(options: string[]): Promise<number> {
-    const index = await new Promise<number>((resolve) => (this.choice = { options, resolve }));
+  /**
+   * Show dialogue options in place of the verbs; the hero says the chosen
+   * line unless `say` is false. Long lists are split into pages.
+   */
+  async choose(options: string[], opts: { say?: boolean } = {}): Promise<number> {
+    const index = await new Promise<number>((resolve) => (this.choice = layoutChoice(options, resolve)));
     this.choice = null;
-    await this.say(options[index]);
+    if (opts.say !== false) await this.say(options[index]);
     return index;
   }
 
   /** Full-screen text card (chapter titles, endings), dismissed by a click. */
   showCard(lines: string[]): Promise<void> {
-    return new Promise((resolve) => (this.card = { lines, resolve }));
+    return new Promise((resolve) => (this.card = { lines, resolve: () => resolve() }));
+  }
+
+  /** Full-screen card with clickable options under the text (title menu). */
+  menu(lines: string[], options: string[]): Promise<number> {
+    return new Promise((resolve) => (this.card = { lines, options, resolve }));
+  }
+
+  // ---------------------------------------------------------------- duel knowledge
+
+  knows(key: string): boolean { return !!this.state.known?.includes(key); }
+
+  learn(key: string): boolean {
+    const k = (this.state.known ??= []);
+    if (k.includes(key)) return false;
+    k.push(key);
+    return true;
   }
 
   // ---------------------------------------------------------------- loop
 
   update(dt: number): void {
     this.time += dt;
+    this.shakeLeft = Math.max(0, this.shakeLeft - dt);
     if (this.fade !== this.fadeTarget) {
       this.fade += Math.sign(this.fadeTarget - this.fade) * Math.min(Math.abs(this.fadeTarget - this.fade), dt / 0.35);
       if (this.fade === this.fadeTarget) { const r = this.fadeDone; this.fadeDone = null; r?.(); }
@@ -245,6 +356,10 @@ export class Game {
     const { x, y, inside } = this.pointer;
     this.hover = null;
     this.uiHover = null;
+    if (this.card?.options) {
+      const i = Math.floor((y - MENU_Y) / 12);
+      this.card.hot = inside && i >= 0 && i < this.card.options.length ? i : undefined;
+    }
     if (!inside || !this.room) return;
     if (y < ROOM_H) {
       if (this.choice) return;
@@ -263,8 +378,19 @@ export class Game {
 
   private uiHit(x: number, y: number): UiHit | null {
     if (this.choice) {
-      const i = Math.floor((y - SENTENCE_Y) / LINE_HEIGHT);
-      return i >= 0 && i < this.choice.options.length ? { kind: 'choice', index: i } : null;
+      const ch = this.choice;
+      if (ch.pages.length > 1 && x >= PAGE_X) {
+        if (y < SENTENCE_Y + 2 * LINE_HEIGHT) return { kind: 'page', dir: -1 };
+        if (y >= SENTENCE_Y + 3 * LINE_HEIGHT) return { kind: 'page', dir: 1 };
+        return null;
+      }
+      let row = SENTENCE_Y;
+      for (const i of ch.pages[ch.page]) {
+        const h = ch.lines[i].length * LINE_HEIGHT;
+        if (y >= row && y < row + h) return { kind: 'choice', index: i };
+        row += h;
+      }
+      return null;
     }
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
       if (x >= VERB_X[c] && x < VERB_X[c] + VERB_W && y >= VERB_Y[r] - 2 && y < VERB_Y[r] + 11) {
@@ -290,9 +416,17 @@ export class Game {
 
   private click(x: number, y: number, right: boolean): void {
     if (this.card) {
-      const r = this.card.resolve;
+      const c = this.card;
+      if (c.options) {
+        const i = Math.floor((y - MENU_Y) / 12);
+        if (i < 0 || i >= c.options.length) return;
+        audio.sfx('blip');
+        this.card = null;
+        c.resolve(i);
+        return;
+      }
       this.card = null;
-      r();
+      c.resolve(0);
       return;
     }
     if (this.busy > 0 && !this.choice) {
@@ -302,6 +436,11 @@ export class Game {
     if (this.choice) {
       const hit = this.uiHit(x, y);
       if (hit?.kind === 'choice') this.choice.resolve(hit.index);
+      if (hit?.kind === 'page') {
+        const n = this.choice.pages.length;
+        this.choice.page = (this.choice.page + hit.dir + n) % n;
+        audio.sfx('blip');
+      }
       return;
     }
     const hover = this.hover;
@@ -387,12 +526,18 @@ export class Game {
 
   render(): void {
     const g = this.g;
-    if (!this.room) {
+    if (!this.room || (this.card && this.fade >= 1)) {
       g.fillStyle = '#000';
       g.fillRect(0, 0, WIDTH, HEIGHT);
       if (this.card) this.drawCard();
       this.drawCursor();
       return;
+    }
+    const shaking = this.shakeLeft > 0;
+    if (shaking) {
+      g.save();
+      g.beginPath(); g.rect(0, 0, WIDTH, ROOM_H); g.clip();
+      g.translate(Math.round(Math.sin(this.time * 70) * 2), Math.round(Math.cos(this.time * 53) * 1.5));
     }
     g.drawImage(this.background, 0, 0);
     this.room.drawBack?.(g, this);
@@ -400,6 +545,8 @@ export class Game {
     const actors = this.allActors().sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw(g, this.scaleAt(a.y), this.room.figureEnv?.(a.x, a.y));
     this.room.drawFront?.(g, this);
+    if (shaking) g.restore();
+    this.overlay?.(g);
     if (this.fade > 0) {
       g.globalAlpha = this.fade;
       g.fillStyle = '#000';
@@ -416,7 +563,14 @@ export class Game {
     const g = this.g;
     g.fillStyle = '#000';
     g.fillRect(0, 0, WIDTH, HEIGHT);
-    const lines = this.card!.lines;
+    const { lines, options, hot } = this.card!;
+    if (options) {
+      // Title menu: text at the top, options below.
+      const top = Math.max(8, MENU_Y - 8 - lines.length * 12);
+      lines.forEach((l, i) => font.draw(g, l, WIDTH / 2, top + i * 12, i === 0 ? '#f7e26b' : '#ffffff', { align: 'center' }));
+      options.forEach((o, i) => font.draw(g, o, WIDTH / 2, MENU_Y + i * 12, i === hot ? COLORS.choiceHot : COLORS.choice, { align: 'center' }));
+      return;
+    }
     const top = HEIGHT / 2 - (lines.length * 12) / 2;
     lines.forEach((l, i) => font.draw(g, l, WIDTH / 2, top + i * 12, i === 0 ? '#f7e26b' : i === lines.length - 1 ? '#8a8aa0' : '#ffffff', { align: 'center' }));
   }
@@ -436,10 +590,21 @@ export class Game {
     g.fillRect(0, ROOM_H, WIDTH, HEIGHT - ROOM_H);
 
     if (this.choice) {
-      this.choice.options.forEach((o, i) => {
+      const ch = this.choice;
+      let row = SENTENCE_Y;
+      for (const i of ch.pages[ch.page]) {
         const hot = this.uiHover?.kind === 'choice' && this.uiHover.index === i;
-        font.draw(g, o, 6, SENTENCE_Y + i * LINE_HEIGHT, hot ? COLORS.choiceHot : COLORS.choice);
-      });
+        for (const l of ch.lines[i]) {
+          font.draw(g, l, 6, row, hot ? COLORS.choiceHot : COLORS.choice);
+          row += LINE_HEIGHT;
+        }
+      }
+      if (ch.pages.length > 1) {
+        const hu = this.uiHover?.kind === 'page' ? this.uiHover.dir : 0;
+        this.drawArrowAt(PAGE_X + 1, SENTENCE_Y + 2, -1, true, hu === -1);
+        this.drawArrowAt(PAGE_X + 1, SENTENCE_Y + 3 * LINE_HEIGHT + 4, 1, true, hu === 1);
+        font.draw(g, `${ch.page + 1}/${ch.pages.length}`, PAGE_X + 6, SENTENCE_Y + 2 * LINE_HEIGHT + 1, COLORS.verb, { align: 'center' });
+      }
       return;
     }
     if (this.busy > 0) return; // UI hidden while a script runs
@@ -470,12 +635,16 @@ export class Game {
   }
 
   private drawArrow(y: number, dir: -1 | 1, enabled: boolean): void {
-    const g = this.g;
     const hot = enabled && this.uiHover?.kind === 'arrow' && this.uiHover.dir === dir;
+    this.drawArrowAt(ARROW_X, y + 7, dir, enabled, hot);
+  }
+
+  private drawArrowAt(x: number, y: number, dir: -1 | 1, enabled: boolean, hot: boolean): void {
+    const g = this.g;
     g.fillStyle = !enabled ? COLORS.slot : hot ? COLORS.verbHot : COLORS.verb;
     for (let i = 0; i < 5; i++) {
       const row = dir < 0 ? i : 4 - i;
-      g.fillRect(ARROW_X + 5 - i, y + 7 + row, 1 + i * 2, 1);
+      g.fillRect(x + 5 - i, y + row, 1 + i * 2, 1);
     }
   }
 
@@ -508,6 +677,24 @@ export class Game {
     g.fillRect(x, y - 5, 1, 4);
     g.fillRect(x, y + 2, 1, 4);
   }
+}
+
+const PAGE_X = 304;
+
+/** Wrap options and split them into pages of CHOICE_ROWS lines. */
+function layoutChoice(options: string[], resolve: (i: number) => void): Choice {
+  const wrapAll = (w: number) => options.map((o) => font.wrap(o, w));
+  let lines = wrapAll(308);
+  const total = lines.reduce((s, l) => s + l.length, 0);
+  if (total > CHOICE_ROWS) lines = wrapAll(PAGE_X - 10);
+  const pages: number[][] = [[]];
+  let used = 0;
+  lines.forEach((l, i) => {
+    if (used + l.length > CHOICE_ROWS && pages[pages.length - 1].length) { pages.push([]); used = 0; }
+    pages[pages.length - 1].push(i);
+    used += l.length;
+  });
+  return { options, lines, pages, page: 0, resolve };
 }
 
 function hitArea(h: Hotspot, x: number, y: number): boolean {

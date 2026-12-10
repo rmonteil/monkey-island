@@ -119,8 +119,18 @@ export class Actor {
 
   draw(g: CanvasRenderingContext2D, scale: number, env?: Env): void {
     const img = this.sprite(this.pose(), env);
+    if (!img.width) return;
     const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
     g.drawImage(img, Math.round(this.x - w / 2), Math.round(this.y - h), w, h);
   }
 }
 
+const NOTHING = Object.assign(document.createElement('canvas'), { width: 0, height: 0 });
+
+/**
+ * A speaker with no sprite of its own: for characters painted into the
+ * background (a sleeping pirate) or off-screen voices.
+ */
+export function voice(id: string, x: number, y: number, textColor: string, height = 40): Actor {
+  return new Actor(id, x, y, () => NOTHING, { textColor, height });
+}

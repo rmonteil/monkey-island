@@ -1,6 +1,7 @@
 import type { Room } from '../../engine/types';
 import type { Game } from '../../engine/game';
-import { paintTavernLit, FIRE } from '../art/tavern-lit';
+import { paintTavernLit, FIRE, LAMPS } from '../art/tavern-lit';
+import { envFrom } from '../../engine/envs';
 import { createBarkeep } from '../npcs';
 import { voice } from '../../engine/actor';
 import { TAVERN } from '../music';
@@ -100,7 +101,7 @@ export async function lucienWakes(g: Game): Promise<void> {
   await g.completeLevel();
 }
 mother.hotspot = {
-  id: 'barkeep', name: 'mère Trognon', area: { x: 250, y: 60, w: 24, h: 32 },
+  id: 'barkeep', name: 'mère Trognon', area: { x: 248, y: 56, w: 30, h: 36 },
   walkTo: { x: 252, y: 130 }, face: 'up', defaultVerb: 'talk',
   verbs: {
     look: (g) => g.say("La patronne. Elle a l'air douce comme un agneau. Un agneau qui aurait coulé trois navires."),
@@ -165,11 +166,10 @@ export const tavern: Room = {
     { x: 304, y: 142 }, { x: 14, y: 142 },
   ],
   depth: { farY: 114, nearY: 142, farScale: 0.86, nearScale: 1 },
-  lightAt: (x) => {
-    // Warm firelight, fading with the distance to the hearth.
-    const k = Math.max(0, 1 - Math.abs(x - FIRE.x) / 230);
-    return [0.55 + 0.45 * k, 0.42 + 0.33 * k, 0.38 + 0.12 * k];
-  },
+  figureEnv: (x, y) => envFrom(x, y, [0.2, 0.15, 0.18], [{ dir: [-0.3, -0.4, 0.86], color: [0.1, 0.12, 0.22] }], [
+    { ...FIRE, color: [2.4, 1.15, 0.45], radius: 260 },
+    ...LAMPS.map((l) => ({ ...l, color: [1.3, 0.85, 0.42] as [number, number, number], radius: 120 })),
+  ]),
   actors: [mother, lucien],
   hotspots: [
     {

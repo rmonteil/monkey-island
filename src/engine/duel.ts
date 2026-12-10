@@ -46,6 +46,8 @@ export interface DuelSpec {
   opponent: Actor;
   /** Name on the gauge. */
   name?: string;
+  /** The opponent fights without a sword (a beak will do). */
+  bladeless?: boolean;
   attacks: Attack[];
   /** Floor of the lane: left edge, right edge, depth. The hero fights on the left. */
   lane: { left: number; right: number; y: number };
@@ -126,7 +128,7 @@ export async function duel(game: Game, spec: DuelSpec): Promise<boolean> {
     opp.facing = 'left';
     vis.lunge = Math.max(0, vis.lunge - dt * 3);
     drawBlade(g, game, hero, 1, vis.stance[1], game.time);
-    drawBlade(g, game, opp, -1, vis.stance[2], game.time + 1.3);
+    if (!spec.bladeless) drawBlade(g, game, opp, -1, vis.stance[2], game.time + 1.3);
     if (vis.spark > 0) {
       vis.spark -= dt;
       g.fillStyle = (vis.spark * 10) % 2 > 1 ? '#fff6c0' : '#f7e26b';

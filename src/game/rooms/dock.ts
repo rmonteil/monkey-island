@@ -3,6 +3,7 @@ import type { Game } from '../../engine/game';
 import { paintDockNight, paintDockFront, DOCK_LIGHTS } from '../art/dock-night';
 import { ropeCoil, poleHat, gull } from '../art/props';
 import { font } from '../../engine/font';
+import { QUAY } from '../music';
 import { createDoorman } from '../npcs';
 
 /** The harbour at dusk, in front of the Sardine Borgne tavern. */
@@ -125,6 +126,7 @@ async function enterTavern(g: Game): Promise<void> {
     g.flags.doormanLetIn = true;
     await bernard.say('Joli tricorne. Entre, matelot.');
   }
+  g.sfx('door');
   await g.enterRoom('tavern', { x: 30, y: 128 }, 'right');
 }
 
@@ -132,6 +134,7 @@ let front: HTMLCanvasElement | null = null;
 
 export const dock: Room = {
   id: 'dock',
+  music: QUAY,
   paint,
   drawFront: (g) => g.drawImage((front ??= paintDockFront()), 0, 0),
   drawBack: (g, game) => { drawWater(g, game); drawAmbient(g, game); drawPoleTop(g, game); },
@@ -242,6 +245,7 @@ export const dock: Room = {
             return;
           }
           await g.say('Un petit coup de lasso, comme les cow-boys...');
+          g.sfx('whoosh');
           await g.wait(400);
           g.flags.hatTaken = true;
           g.addItem('hat');
@@ -269,6 +273,7 @@ export const dock: Room = {
           g.removeItem('herring');
           await g.say('Tiens, un bon gros poisson bien odorant !');
           g.flags.gullLeftAt = g.time;
+          g.sfx('gull');
           await g.wait(1200);
           await g.say("Elle l'a attrapé au vol et elle est partie. Le chapeau est libre !");
         },

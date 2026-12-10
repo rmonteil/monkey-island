@@ -51,7 +51,8 @@ export const ITEMS: Record<string, Item> = {
       use: async (g) => {
         g.removeItem('grog');
         await g.say('Bon. À la santé de ma future carrière.');
-        await g.wait(500);
+        g.sfx('glug');
+        await g.wait(900);
         await g.say('...');
         await g.say("C'est... délicieusement corrosif.");
         await g.showCard([

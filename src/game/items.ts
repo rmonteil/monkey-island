@@ -55,14 +55,7 @@ export const ITEMS: Record<string, Item> = {
         await g.wait(900);
         await g.say('...');
         await g.say("C'est... délicieusement corrosif.");
-        await g.showCard([
-          'Fin du prototype',
-          '',
-          'Gaspard Lacrevette a fait ses premiers pas de pirate.',
-          'La suite au prochain épisode !',
-          '',
-          '(cliquer pour continuer)',
-        ]);
+        await g.completeLevel();
       },
     },
   },

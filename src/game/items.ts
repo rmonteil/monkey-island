@@ -69,7 +69,13 @@ export const ITEMS: Record<string, Item> = {
     name: 'ardoise',
     icon: STORY_ICONS.ardoise,
     verbs: {
-      look: (g) => g.say("Une ardoise couverte de dettes. « Barbe-Grise : 3 tournées. Depuis 10 ans. Intérêts : beaucoup. »"),
+      look: async (g) => {
+        await g.say("Une ardoise couverte de dettes. « Barbe-Grise : 3 tournées. Depuis 10 ans. Intérêts : beaucoup. »");
+        if (g.flags.treasure) {
+          await g.say('Tiens, il y a une ligne au dos. « Hortense (pirate) : 47 grogs. Jamais payés. »');
+          g.flags.slateBack = true;
+        }
+      },
     },
   },
   titre: {

@@ -29,7 +29,7 @@ game.onCheckpoint = (id, s) => {
 };
 game.onFinish = async () => {
   localStorage.removeItem(SAVE_KEY);
-  await game.showCard(['Fin', '', 'Gaspard Lacrevette est devenu un vrai pirate.', 'Plus ou moins.', '', '(cliquer pour revenir au menu)']);
+  await game.showCard(['Merci d\'avoir joué !', '', 'La Sardine Borgne', 'Une aventure de Gaspard Lacrevette', '', '(cliquer pour revenir au menu)']);
   location.reload();
 };
 

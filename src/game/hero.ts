@@ -1,8 +1,10 @@
 import { Actor, type Pose } from '../engine/actor';
-import { paintCanvas, flipped } from '../engine/sprite';
+import type { Painter } from '../engine/paint';
+import { flipped } from '../engine/sprite';
+import { P, cyl, sprite, striped } from './art/people';
 
-const W = 18, H = 48;
-const TOP = 2; // headroom for the hat
+const W = 24, H = 54;
+const TOP = 4; // headroom for the hat
 let hat = false;
 
 /** The hero swaps his bandana for the tricorn once he finds it. */
@@ -11,107 +13,108 @@ export function setHeroHat(on: boolean): void {
   cache.clear();
 }
 
-const C = {
-  bandana: '#c8323c', bandanaDark: '#8a1f2a', hair: '#3b2414', skin: '#e0a172', skinDark: '#b97a50',
-  eye: '#1b1020', shirt: '#f1ece0', stripe: '#2c4a9a', pants: '#2a2f55', pantsDark: '#1c1f3a',
-  belt: '#5a3314', boot: '#24150c', hat: '#1e1620', hatTrim: '#d4a83a',
-};
-
-function rect(g: CanvasRenderingContext2D, col: string, x: number, y: number, w: number, h: number) {
-  g.fillStyle = col;
-  g.fillRect(x, y, w, h);
-}
-
-function torso(g: CanvasRenderingContext2D, x: number, y: number, w: number) {
-  rect(g, C.shirt, x, y, w, 14);
-  for (let s = y + 2; s < y + 14; s += 3) rect(g, C.stripe, x, s, w, 1);
+function tricorn(p: Painter, cx: number, y: number): void {
+  p.rect(cx - 4, y - 3, 9, 4, P.hat, (x) => cyl(x, cx - 4, 9, 0.5));
+  p.rect(cx - 8, y, 17, 3, P.hat, (x) => cyl(x, cx - 8, 17, 0.4));
+  p.rect(cx - 9, y - 2, 2, 3, P.hat, 0.55);
+  p.rect(cx + 8, y - 2, 2, 3, P.hat, 0.55);
+  p.rect(cx - 8, y + 2, 17, 1, P.gold, (x) => cyl(x, cx - 8, 17, 0.5));
 }
 
 /** Side view, facing right. `step` is the walk phase 0-3. */
 function side(step: number, talk: boolean): HTMLCanvasElement {
-  return paintCanvas(W, H, (g) => {
+  return sprite(W, H, (p) => {
     const swing = [3, 0, -3, 0][step];
-    const bob = swing === 0 ? 0 : 1;
-    const y0 = TOP + 2 - bob;
-    // Back leg, then front leg.
-    rect(g, C.pantsDark, 8 - swing, y0 + 27, 3, 14);
-    rect(g, C.boot, 8 - swing, y0 + 40, 4, 3);
-    rect(g, C.pants, 8 + swing, y0 + 27, 3, 14);
-    rect(g, C.boot, 8 + swing, y0 + 40, 5, 3);
-    // Torso and belt.
-    torso(g, 5, y0 + 12, 8);
-    rect(g, C.belt, 5, y0 + 26, 8, 2);
-    // Head: hair, face, bandana with its knot flapping behind.
-    rect(g, C.hair, 5, y0 + 3, 3, 6);
-    rect(g, C.skin, 7, y0 + 2, 6, 9);
-    rect(g, C.skin, 13, y0 + 5, 1, 2); // nose
-    rect(g, C.eye, 11, y0 + 5, 1, 1);
-    rect(g, talk ? C.eye : C.skinDark, 11, y0 + 8, 2, 1);
-    if (hat) tricorn(g, 9, y0);
+    const y0 = TOP + (swing === 0 ? 0 : 1);
+    const cx = 11;
+    // Legs and boots (back leg darker).
+    p.rect(cx - 2 - swing, y0 + 30, 4, 14, P.pants, 0.25);
+    p.rect(cx - 2 - swing, y0 + 44, 5, 4, P.boot, 0.35);
+    p.rect(cx - 2 + swing, y0 + 30, 4, 14, P.pants, (x) => cyl(x, cx - 2 + swing, 4, 0.5));
+    p.rect(cx - 2 + swing, y0 + 44, 6, 4, P.boot, (x, y) => (y === y0 + 44 ? 0.85 : 0.5) - (x - cx) * 0.03);
+    // Torso, belt with buckle.
+    striped(p, cx - 4, y0 + 15, 9, 14);
+    p.rect(cx - 4, y0 + 28, 9, 2, P.leather, (x) => cyl(x, cx - 4, 9, 0.5));
+    p.rect(cx + 2, y0 + 28, 2, 2, P.gold, 0.8);
+    // Neck and head.
+    p.rect(cx - 1, y0 + 12, 3, 3, P.skin, 0.35);
+    p.rect(cx - 3, y0 + 3, 8, 10, P.skin, (x) => cyl(x, cx - 3, 8, 0.6, 0.35, 0.6));
+    p.rect(cx - 3, y0 + 11, 2, 2, P.hair, 0); // jaw corner
+    p.rect(cx + 5, y0 + 6, 1, 3, P.skin, 0.85); // nose
+    p.set(cx + 5, y0 + 9, P.skin, 0.4);
+    p.rect(cx - 4, y0 + 3, 3, 8, P.hair, (_x, y) => 0.35 + (y - y0) * 0.02); // hair at the back
+    p.rect(cx - 1, y0 + 6, 2, 3, P.skin, 0.3); // ear
+    p.set(cx, y0 + 7, P.skin, 0.1);
+    p.rect(cx + 2, y0 + 5, 3, 1, P.hair, 0.3); // eyebrow
+    p.set(cx + 2, y0 + 7, P.white, 1);
+    p.set(cx + 3, y0 + 7, P.dark, 0);
+    if (talk) p.rect(cx + 3, y0 + 10, 2, 2, P.dark, 0);
+    else p.rect(cx + 2, y0 + 10, 3, 1, P.skin, 0.15);
+    if (hat) tricorn(p, cx + 1, y0 + 2);
     else {
-      rect(g, C.bandana, 6, y0, 7, 3);
-      rect(g, C.bandana, 5, y0 + 2, 2, 1);
-      rect(g, C.bandanaDark, 3, y0 + 3 + (step & 1), 3, 2);
+      p.rect(cx - 3, y0 + 1, 8, 3, P.bandana, (x) => cyl(x, cx - 3, 8, 0.55));
+      p.rect(cx - 4, y0 + 3, 2, 2, P.bandana, 0.4);
+      const flap = step & 1;
+      p.rect(cx - 7, y0 + 3 + flap, 3, 2, P.bandana, 0.3);
+      p.set(cx - 8, y0 + 5 + flap, P.bandana, 0.25);
     }
-    rect(g, C.skin, 9, y0 + 11, 2, 1); // neck
-    // Arm swings opposite to the front leg.
-    rect(g, C.shirt, 8 - swing / 2, y0 + 13, 3, 9);
-    rect(g, C.stripe, 8 - swing / 2, y0 + 16, 3, 1);
-    rect(g, C.skin, 8 - swing / 2, y0 + 22, 3, 3);
+    // Arm swinging opposite to the front leg.
+    const ax = cx - 1 - Math.round(swing / 2);
+    for (let y = y0 + 15; y < y0 + 24; y++) p.rect(ax, y, 3, 1, (y - y0) % 3 === 2 ? P.stripe : P.shirt, (x) => cyl(x, ax, 3, 0.65));
+    p.rect(ax, y0 + 24, 3, 3, P.skin, (x) => cyl(x, ax, 3, 0.55));
   });
 }
 
 /** Front (facing the player) or back view. */
 function frontBack(front: boolean, step: number, talk: boolean): HTMLCanvasElement {
-  return paintCanvas(W, H, (g) => {
+  return sprite(W, H, (p) => {
     const lift = [0, 1, 0, -1][step];
-    const y0 = TOP + 2;
-    rect(g, C.pants, 5, y0 + 27 - Math.max(0, lift), 3, 14);
-    rect(g, C.pants, 10, y0 + 27 - Math.max(0, -lift), 3, 14);
-    rect(g, C.boot, 5, y0 + 40 - Math.max(0, lift), 3, 3);
-    rect(g, C.boot, 10, y0 + 40 - Math.max(0, -lift), 3, 3);
-    torso(g, 4, y0 + 12, 10);
-    rect(g, C.belt, 4, y0 + 26, 10, 2);
-    for (const ax of [2, 14]) {
-      torso(g, ax, y0 + 13, 2);
-      rect(g, C.skin, ax, y0 + 23, 2, 2);
+    const y0 = TOP;
+    const cx = 12;
+    const l = Math.max(0, lift), r = Math.max(0, -lift);
+    p.rect(cx - 5, y0 + 30 - l, 4, 14, P.pants, (x) => cyl(x, cx - 5, 4, 0.45));
+    p.rect(cx + 1, y0 + 30 - r, 4, 14, P.pants, (x) => cyl(x, cx + 1, 4, 0.4));
+    p.rect(cx - 5, y0 + 44 - l, 4, 4, P.boot, (_x, y) => (y === y0 + 44 - l ? 0.8 : 0.45));
+    p.rect(cx + 1, y0 + 44 - r, 4, 4, P.boot, (_x, y) => (y === y0 + 44 - r ? 0.8 : 0.45));
+    striped(p, cx - 6, y0 + 15, 12, 14);
+    p.rect(cx - 6, y0 + 28, 12, 2, P.leather, (x) => cyl(x, cx - 6, 12, 0.5));
+    if (front) p.rect(cx - 1, y0 + 28, 2, 2, P.gold, 0.8);
+    for (const ax of [cx - 9, cx + 6]) {
+      for (let y = y0 + 16; y < y0 + 25; y++) p.rect(ax, y, 3, 1, (y - y0) % 3 === 2 ? P.stripe : P.shirt, (x) => cyl(x, ax, 3, 0.5));
+      p.rect(ax, y0 + 25, 3, 3, P.skin, (x) => cyl(x, ax, 3, 0.5));
     }
-    rect(g, C.skin, 8, y0 + 11, 2, 1);
+    p.rect(cx - 1, y0 + 12, 3, 3, P.skin, 0.35);
     if (front) {
-      rect(g, C.hair, 5, y0 + 3, 8, 3);
-      rect(g, C.skin, 6, y0 + 3, 6, 8);
-      rect(g, C.eye, 7, y0 + 6, 1, 1);
-      rect(g, C.eye, 10, y0 + 6, 1, 1);
-      rect(g, talk ? C.eye : C.skinDark, 8, y0 + 9, 2, 1);
+      p.rect(cx - 4, y0 + 3, 8, 10, P.skin, (x) => cyl(x, cx - 4, 8, 0.6, 0.35, 0.4));
+      p.rect(cx - 5, y0 + 6, 1, 3, P.skin, 0.35); p.rect(cx + 4, y0 + 6, 1, 3, P.skin, 0.3); // ears
+      p.rect(cx - 4, y0 + 3, 8, 2, P.hair, 0.4);
+      p.rect(cx - 3, y0 + 5, 2, 1, P.hair, 0.3); p.rect(cx + 1, y0 + 5, 2, 1, P.hair, 0.3);
+      p.set(cx - 3, y0 + 7, P.white, 1); p.set(cx - 2, y0 + 7, P.dark, 0);
+      p.set(cx + 1, y0 + 7, P.dark, 0); p.set(cx + 2, y0 + 7, P.white, 1);
+      p.rect(cx - 1, y0 + 8, 1, 2, P.skin, 0.3); p.set(cx, y0 + 8, P.skin, 0.9);
+      if (talk) p.rect(cx - 1, y0 + 10, 3, 2, P.dark, 0);
+      else p.rect(cx - 1, y0 + 11, 3, 1, P.skin, 0.15);
     } else {
-      rect(g, C.hair, 5, y0 + 2, 8, 9);
-      if (!hat) rect(g, C.bandanaDark, 8, y0 + 3, 2, 3 + (step & 1));
+      p.rect(cx - 4, y0 + 3, 8, 10, P.hair, (x) => cyl(x, cx - 4, 8, 0.45, 0.3));
+      p.rect(cx - 5, y0 + 6, 1, 3, P.skin, 0.3); p.rect(cx + 4, y0 + 6, 1, 3, P.skin, 0.3);
+      if (!hat) p.rect(cx - 1, y0 + 3, 3, 4 + (step & 1), P.bandana, 0.35);
     }
-    if (hat) tricorn(g, 9, y0);
-    else rect(g, C.bandana, 5, y0, 8, 3);
+    if (hat) tricorn(p, cx, y0 + 2);
+    else p.rect(cx - 4, y0 + 1, 8, 3, P.bandana, (x) => cyl(x, cx - 4, 8, 0.55));
   });
 }
 
-function tricorn(g: CanvasRenderingContext2D, cx: number, y: number) {
-  rect(g, C.hat, cx - 4, y - 3, 8, 4);
-  rect(g, C.hat, cx - 7, y, 14, 2);
-  rect(g, C.hat, cx - 8, y - 1, 2, 2);
-  rect(g, C.hat, cx + 6, y - 1, 2, 2);
-  rect(g, C.hatTrim, cx - 7, y + 1, 14, 1);
-}
+const cache = new Map<string, HTMLCanvasElement>();
 
-type Key = string;
-const cache = new Map<Key, HTMLCanvasElement>();
-
-function heroSprite(p: Pose): HTMLCanvasElement {
-  const step = p.walking ? p.frame % 4 : 1;
-  const talk = p.talking && p.talkFrame % 2 === 1;
-  const key = `${p.facing}${step}${talk}`;
+function heroSprite(pose: Pose): HTMLCanvasElement {
+  const step = pose.walking ? pose.frame % 4 : 1;
+  const talk = pose.talking && pose.talkFrame % 2 === 1;
+  const key = `${pose.facing}${step}${talk}`;
   let c = cache.get(key);
   if (!c) {
-    if (p.facing === 'right') c = side(step, talk);
-    else if (p.facing === 'left') c = flipped(side(step, talk));
-    else c = frontBack(p.facing === 'down', step, talk);
+    if (pose.facing === 'right') c = side(step, talk);
+    else if (pose.facing === 'left') c = flipped(side(step, talk));
+    else c = frontBack(pose.facing === 'down', step, talk);
     cache.set(key, c);
   }
   return c;

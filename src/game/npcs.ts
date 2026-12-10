@@ -1,10 +1,5 @@
 import { Actor, type Pose } from '../engine/actor';
-import { paintCanvas } from '../engine/sprite';
-
-function rect(g: CanvasRenderingContext2D, col: string, x: number, y: number, w: number, h: number) {
-  g.fillStyle = col;
-  g.fillRect(x, y, w, h);
-}
+import { P, cyl, sprite } from './art/people';
 
 function cached(draw: (talk: boolean, blink: boolean) => HTMLCanvasElement) {
   const c = new Map<string, HTMLCanvasElement>();
@@ -21,24 +16,42 @@ function cached(draw: (talk: boolean, blink: boolean) => HTMLCanvasElement) {
 
 /** Bernard, the doorman of the tavern: huge, bald, arms crossed. */
 export function createDoorman(x: number, y: number): Actor {
-  const W = 26, H = 56;
-  const C = { skin: '#c98a5c', dark: '#94603a', shirt: '#3a3a44', pants: '#5a4030', boot: '#20140c', eye: '#140c10', brow: '#20140c', ring: '#e8c040' };
-  const sprite = cached((talk, blink) => paintCanvas(W, H, (g) => {
-    rect(g, C.pants, 6, 34, 6, 18); rect(g, C.pants, 14, 34, 6, 18);
-    rect(g, C.boot, 5, 51, 8, 5); rect(g, C.boot, 13, 51, 8, 5);
-    rect(g, C.shirt, 3, 14, 20, 21);
-    rect(g, C.skin, 0, 15, 4, 12); rect(g, C.skin, 22, 15, 4, 12); // shoulders/arms
-    rect(g, C.skin, 2, 22, 22, 5); // crossed forearms
-    rect(g, C.dark, 2, 26, 22, 1);
-    rect(g, C.skin, 9, 11, 8, 4); // neck
-    rect(g, C.skin, 7, 0, 12, 12); // head
-    rect(g, C.dark, 7, 9, 12, 3); // stubble
-    rect(g, C.brow, 8, 4, 4, 1); rect(g, C.brow, 14, 4, 4, 1);
-    if (!blink) { rect(g, C.eye, 9, 5, 2, 1); rect(g, C.eye, 15, 5, 2, 1); }
-    rect(g, talk ? C.eye : C.dark, 11, 9, 4, talk ? 2 : 1);
-    rect(g, C.ring, 6, 7, 1, 2);
+  const W = 30, H = 60;
+  const sprite_ = cached((talk, blink) => sprite(W, H, (p) => {
+    const cx = 15;
+    // Legs, boots.
+    p.rect(cx - 8, 36, 7, 18, P.leather, (x) => cyl(x, cx - 8, 7, 0.45));
+    p.rect(cx + 1, 36, 7, 18, P.leather, (x) => cyl(x, cx + 1, 7, 0.4));
+    p.rect(cx - 9, 54, 8, 5, P.boot, (_x, y) => (y === 54 ? 0.8 : 0.4));
+    p.rect(cx + 1, 54, 8, 5, P.boot, (_x, y) => (y === 54 ? 0.8 : 0.4));
+    p.rect(cx - 8, 34, 16, 3, P.leather, 0.2); // belt
+    p.rect(cx - 2, 34, 4, 3, P.grey, 0.7);
+    // Barrel chest in a tank top, massive shoulders and arms.
+    p.rect(cx - 10, 15, 20, 20, P.tank, (x, y) => cyl(x, cx - 10, 20, 0.5) - (y - 15) * 0.01);
+    p.ellipse(cx - 11, 19, 4, 5, P.skinTan, (x) => cyl(x, cx - 15, 8, 0.6));
+    p.ellipse(cx + 11, 19, 4, 5, P.skinTan, (x) => cyl(x, cx + 7, 8, 0.45));
+    p.rect(cx - 15, 19, 5, 9, P.skinTan, (x) => cyl(x, cx - 15, 5, 0.55));
+    p.rect(cx + 10, 19, 5, 9, P.skinTan, (x) => cyl(x, cx + 10, 5, 0.45));
+    // Crossed forearms.
+    p.rect(cx - 14, 25, 26, 5, P.skinTan, (x, y) => (y === 25 ? 0.75 : 0.5) + (x - cx) * -0.008);
+    p.rect(cx - 12, 29, 26, 4, P.skinTan, (x, y) => (y === 29 ? 0.6 : 0.35) + (x - cx) * -0.008);
+    p.line(cx - 10, 27, cx - 4, 27, P.skinTan, 0.25); // tattoo line
+    p.rect(cx - 9, 26, 3, 3, P.stripe, 0.6); // anchor tattoo
+    // Neck, head, stubble, brow, eyes, ear with gold ring.
+    p.rect(cx - 3, 11, 7, 5, P.skinTan, (x) => cyl(x, cx - 3, 7, 0.45));
+    p.ellipse(cx, 6, 6, 6, P.skinTan, (x, y) => cyl(x, cx - 6, 12, 0.55) + (6 - y) * 0.02);
+    p.rect(cx - 5, 8, 11, 4, P.skinTan, (x) => cyl(x, cx - 5, 11, 0.35, 0.2));
+    p.set(cx - 2, 1, P.skinTan, 1); p.set(cx - 1, 1, P.skinTan, 1); // shine on the scalp
+    p.rect(cx - 4, 4, 3, 1, P.hair, 0.2); p.rect(cx + 2, 4, 3, 1, P.hair, 0.2);
+    if (!blink) { p.set(cx - 3, 6, P.dark, 0); p.set(cx + 3, 6, P.dark, 0); }
+    else { p.rect(cx - 4, 6, 2, 1, P.skinTan, 0.2); p.rect(cx + 2, 6, 2, 1, P.skinTan, 0.2); }
+    p.rect(cx, 6, 1, 3, P.skinTan, 0.85);
+    if (talk) p.rect(cx - 1, 10, 3, 2, P.dark, 0);
+    else p.rect(cx - 2, 10, 5, 1, P.skinTan, 0.1);
+    p.rect(cx - 7, 5, 2, 3, P.skinTan, 0.35);
+    p.set(cx - 7, 8, P.gold, 1);
   }));
-  const a = new Actor('doorman', x, y, sprite, { textColor: '#f39c5a', height: H });
+  const a = new Actor('doorman', x, y, sprite_, { textColor: '#f39c5a', height: H });
   a.facing = 'down';
   return a;
 }
@@ -48,22 +61,36 @@ export function createDoorman(x: number, y: number): Actor {
  * placed so that her sprite ends exactly at the top of the counter.
  */
 export function createBarkeep(x: number, y: number): Actor {
-  const W = 22, H = 32;
-  const C = { skin: '#f0c09a', cheek: '#e07a6a', hair: '#c8c4cc', hairDark: '#8a8690', dress: '#2f5a3a', apron: '#e8e2d2', eye: '#1a1014' };
-  const sprite = cached((talk, blink) => paintCanvas(W, H, (g) => {
-    rect(g, C.dress, 3, 16, 16, 30);
-    rect(g, C.apron, 6, 20, 10, 26);
-    rect(g, C.dress, 0, 17, 4, 12); rect(g, C.dress, 18, 17, 4, 12);
-    rect(g, C.skin, 0, 28, 4, 3); rect(g, C.skin, 18, 28, 4, 3);
-    rect(g, C.skin, 9, 13, 4, 3);
-    rect(g, C.skin, 5, 3, 12, 11);
-    rect(g, C.hair, 4, 1, 14, 4); rect(g, C.hair, 8, -1 + 1, 6, 2); rect(g, C.hairDark, 9, 0, 4, 1);
-    rect(g, C.hair, 4, 4, 2, 5); rect(g, C.hair, 16, 4, 2, 5);
-    if (!blink) { rect(g, C.eye, 8, 7, 1, 1); rect(g, C.eye, 13, 7, 1, 1); }
-    rect(g, C.cheek, 6, 9, 2, 1); rect(g, C.cheek, 14, 9, 2, 1);
-    rect(g, talk ? C.eye : C.cheek, 10, 11, 2, talk ? 2 : 1);
+  const W = 26, H = 34;
+  const sprite_ = cached((talk, blink) => sprite(W, H, (p) => {
+    const cx = 13;
+    // Dress, shawl, apron, rolled sleeves.
+    p.rect(cx - 8, 17, 16, 17, P.dress, (x) => cyl(x, cx - 8, 16, 0.5));
+    p.rect(cx - 5, 21, 10, 13, P.apron, (x) => cyl(x, cx - 5, 10, 0.55));
+    p.rect(cx - 5, 21, 10, 1, P.apron, 0.95);
+    p.rect(cx - 12, 18, 4, 9, P.dress, (x) => cyl(x, cx - 12, 4, 0.5));
+    p.rect(cx + 8, 18, 4, 9, P.dress, (x) => cyl(x, cx + 8, 4, 0.4));
+    p.rect(cx - 12, 27, 4, 5, P.skinPale, (x) => cyl(x, cx - 12, 4, 0.55));
+    p.rect(cx + 8, 27, 4, 5, P.skinPale, (x) => cyl(x, cx + 8, 4, 0.45));
+    p.rect(cx - 8, 16, 16, 3, P.red, (x) => cyl(x, cx - 8, 16, 0.5)); // shawl
+    // Neck and round face.
+    p.rect(cx - 2, 14, 4, 3, P.skinPale, 0.4);
+    p.ellipse(cx, 9, 6, 6, P.skinPale, (x) => cyl(x, cx - 6, 12, 0.6, 0.35));
+    // Grey hair in a bun.
+    p.ellipse(cx, 1, 3, 2, P.grey, (x) => cyl(x, cx - 3, 6, 0.6));
+    p.rect(cx - 6, 3, 12, 3, P.grey, (x) => cyl(x, cx - 6, 12, 0.6));
+    p.rect(cx - 7, 5, 2, 6, P.grey, 0.45); p.rect(cx + 5, 5, 2, 6, P.grey, 0.4);
+    // Face: eyes, rosy cheeks, mouth, a beauty mark.
+    if (!blink) { p.set(cx - 3, 8, P.dark, 0); p.set(cx + 2, 8, P.dark, 0); }
+    else { p.rect(cx - 4, 8, 2, 1, P.skinPale, 0.2); p.rect(cx + 2, 8, 2, 1, P.skinPale, 0.2); }
+    p.rect(cx - 4, 7, 2, 1, P.grey, 0.3); p.rect(cx + 2, 7, 2, 1, P.grey, 0.3);
+    p.rect(cx - 5, 10, 2, 1, P.red, 2); p.rect(cx + 3, 10, 2, 1, P.red, 2);
+    p.set(cx, 9, P.skinPale, 0.95); p.set(cx, 10, P.skinPale, 0.35);
+    if (talk) p.rect(cx - 1, 12, 3, 2, P.dark, 0);
+    else p.rect(cx - 1, 12, 3, 1, P.red, 0.5);
+    p.set(cx + 3, 11, P.hair, 0);
   }));
-  const a = new Actor('barkeep', x, y, sprite, { textColor: '#8fe08a', height: H });
+  const a = new Actor('barkeep', x, y, sprite_, { textColor: '#8fe08a', height: H });
   a.facing = 'down';
   return a;
 }

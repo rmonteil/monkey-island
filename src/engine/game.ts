@@ -1,5 +1,5 @@
 import { Screen, WIDTH, HEIGHT } from './screen';
-import { trackPointer, type Pointer } from './input';
+import { trackPointer, type Pointer, type TouchKind } from './input';
 import { font, LINE_HEIGHT } from './font';
 import { clampToPoly, pointInPoly, type Pt } from './geom';
 import { paintCanvas } from './sprite';
@@ -100,6 +100,8 @@ export class Game {
   private verb: Verb | null = null; // null = walk
   private pending: Item | null = null; // first object of use/give
   private hover: Target | null = null;
+  /** Touch: the scene object last named by a tap or slide (next tap acts on it). */
+  private armed: Interactive | null = null;
   private uiHover: UiHit | null = null;
   private invScroll = 0;
   private busy = 0;
@@ -149,6 +151,8 @@ export class Game {
       if (e.key === 'm' || e.key === 'M') audio.toggleMute();
     });
     canvas.addEventListener('pointerdown', () => audio.unlock());
+    // iOS only grants audio on the end of a touch.
+    canvas.addEventListener('pointerup', () => audio.unlock());
   }
 
   // ---------------------------------------------------------------- scripting API
@@ -325,7 +329,7 @@ export class Game {
       if (this.fade === this.fadeTarget) { const r = this.fadeDone; this.fadeDone = null; r?.(); }
     } else if (this.fadeDone) { const r = this.fadeDone; this.fadeDone = null; r(); }
     this.updateHover();
-    for (const c of this.pointer.clicks) this.click(c.x, c.y, c.button === 2);
+    for (const c of this.pointer.clicks) this.click(c.x, c.y, c.button === 2, c.touch);
     this.pointer.clicks.length = 0;
     if (this.room) for (const a of this.allActors()) a.update(dt, this.scaleAt(a.y));
   }
@@ -414,7 +418,12 @@ export class Game {
     for (const a of this.allActors()) a.skipSpeech();
   }
 
-  private click(x: number, y: number, right: boolean): void {
+  private click(x: number, y: number, right: boolean, touch?: TouchKind): void {
+    // Touch: a finger that slid only pointed at things (names them, like hovering).
+    if (touch === 'slide') {
+      this.armed = this.hover?.kind === 'hotspot' ? this.hover.obj : null;
+      return;
+    }
     if (this.card) {
       const c = this.card;
       if (c.options) {
@@ -460,6 +469,13 @@ export class Game {
 
     if (hover) {
       const verb = right ? hover.obj.defaultVerb ?? 'look' : this.verb;
+      // Touch has no hover: with a verb chosen, the first tap on something in
+      // the scene only names it ("Prendre la corde"); a second tap does it.
+      if (touch && hover.kind === 'hotspot') {
+        const named = this.armed === hover.obj;
+        this.armed = hover.obj;
+        if (!right && verb && !named) { audio.sfx('blip'); return; }
+      }
       if (!right && verb === null) {
         // Walk mode: walk to hotspots, ignore items.
         if (hover.kind === 'hotspot') void this.walkThenExit(hover.obj);
@@ -531,6 +547,7 @@ export class Game {
       g.fillRect(0, 0, WIDTH, HEIGHT);
       if (this.card) this.drawCard();
       this.drawCursor();
+      this.screen.present();
       return;
     }
     const shaking = this.shakeLeft > 0;
@@ -557,6 +574,7 @@ export class Game {
     this.drawUi();
     if (this.card) this.drawCard();
     this.drawCursor();
+    this.screen.present();
   }
 
   private drawCard(): void {
@@ -668,7 +686,7 @@ export class Game {
 
   private drawCursor(): void {
     const { x, y, inside } = this.pointer;
-    if (!inside) return;
+    if (!inside || this.pointer.touch) return;
     const g = this.g;
     const blink = Math.floor(this.time * 5) % 2;
     g.fillStyle = this.busy > 0 && !this.choice ? '#666' : blink ? '#ffffff' : '#f7e26b';

@@ -1,11 +1,20 @@
 import { Actor, type Pose } from '../engine/actor';
 import { paintCanvas, flipped } from '../engine/sprite';
 
-const W = 18, H = 46;
+const W = 18, H = 48;
+const TOP = 2; // headroom for the hat
+let hat = false;
+
+/** The hero swaps his bandana for the tricorn once he finds it. */
+export function setHeroHat(on: boolean): void {
+  hat = on;
+  cache.clear();
+}
+
 const C = {
   bandana: '#c8323c', bandanaDark: '#8a1f2a', hair: '#3b2414', skin: '#e0a172', skinDark: '#b97a50',
   eye: '#1b1020', shirt: '#f1ece0', stripe: '#2c4a9a', pants: '#2a2f55', pantsDark: '#1c1f3a',
-  belt: '#5a3314', boot: '#24150c',
+  belt: '#5a3314', boot: '#24150c', hat: '#1e1620', hatTrim: '#d4a83a',
 };
 
 function rect(g: CanvasRenderingContext2D, col: string, x: number, y: number, w: number, h: number) {
@@ -23,7 +32,7 @@ function side(step: number, talk: boolean): HTMLCanvasElement {
   return paintCanvas(W, H, (g) => {
     const swing = [3, 0, -3, 0][step];
     const bob = swing === 0 ? 0 : 1;
-    const y0 = 1 - bob + 1;
+    const y0 = TOP + 2 - bob;
     // Back leg, then front leg.
     rect(g, C.pantsDark, 8 - swing, y0 + 27, 3, 14);
     rect(g, C.boot, 8 - swing, y0 + 40, 4, 3);
@@ -38,9 +47,12 @@ function side(step: number, talk: boolean): HTMLCanvasElement {
     rect(g, C.skin, 13, y0 + 5, 1, 2); // nose
     rect(g, C.eye, 11, y0 + 5, 1, 1);
     rect(g, talk ? C.eye : C.skinDark, 11, y0 + 8, 2, 1);
-    rect(g, C.bandana, 6, y0, 7, 3);
-    rect(g, C.bandana, 5, y0 + 2, 2, 1);
-    rect(g, C.bandanaDark, 3, y0 + 3 + (step & 1), 3, 2);
+    if (hat) tricorn(g, 9, y0);
+    else {
+      rect(g, C.bandana, 6, y0, 7, 3);
+      rect(g, C.bandana, 5, y0 + 2, 2, 1);
+      rect(g, C.bandanaDark, 3, y0 + 3 + (step & 1), 3, 2);
+    }
     rect(g, C.skin, 9, y0 + 11, 2, 1); // neck
     // Arm swings opposite to the front leg.
     rect(g, C.shirt, 8 - swing / 2, y0 + 13, 3, 9);
@@ -53,7 +65,7 @@ function side(step: number, talk: boolean): HTMLCanvasElement {
 function frontBack(front: boolean, step: number, talk: boolean): HTMLCanvasElement {
   return paintCanvas(W, H, (g) => {
     const lift = [0, 1, 0, -1][step];
-    const y0 = 2;
+    const y0 = TOP + 2;
     rect(g, C.pants, 5, y0 + 27 - Math.max(0, lift), 3, 14);
     rect(g, C.pants, 10, y0 + 27 - Math.max(0, -lift), 3, 14);
     rect(g, C.boot, 5, y0 + 40 - Math.max(0, lift), 3, 3);
@@ -73,10 +85,19 @@ function frontBack(front: boolean, step: number, talk: boolean): HTMLCanvasEleme
       rect(g, talk ? C.eye : C.skinDark, 8, y0 + 9, 2, 1);
     } else {
       rect(g, C.hair, 5, y0 + 2, 8, 9);
-      rect(g, C.bandanaDark, 8, y0 + 3, 2, 3 + (step & 1));
+      if (!hat) rect(g, C.bandanaDark, 8, y0 + 3, 2, 3 + (step & 1));
     }
-    rect(g, C.bandana, 5, y0, 8, 3);
+    if (hat) tricorn(g, 9, y0);
+    else rect(g, C.bandana, 5, y0, 8, 3);
   });
+}
+
+function tricorn(g: CanvasRenderingContext2D, cx: number, y: number) {
+  rect(g, C.hat, cx - 4, y - 3, 8, 4);
+  rect(g, C.hat, cx - 7, y, 14, 2);
+  rect(g, C.hat, cx - 8, y - 1, 2, 2);
+  rect(g, C.hat, cx + 6, y - 1, 2, 2);
+  rect(g, C.hatTrim, cx - 7, y + 1, 14, 1);
 }
 
 type Key = string;
@@ -97,5 +118,5 @@ function heroSprite(p: Pose): HTMLCanvasElement {
 }
 
 export function createHero(): Actor {
-  return new Actor('hero', 60, 130, heroSprite, { textColor: '#ffffff', height: H });
+  return new Actor('hero', 60, 130, heroSprite, { textColor: '#ffffff', height: H - TOP });
 }

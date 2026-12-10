@@ -38,6 +38,8 @@ export interface Hotspot extends Interactive {
   walkTo?: Pt;
   face?: Facing;
   visible?: (game: Game) => boolean;
+  /** Run when the hero walks to it in plain walk mode (doors, exits). */
+  onWalk?: Handler;
   /** Optional per-frame drawing (animated or state-dependent objects). */
   draw?: (g: CanvasRenderingContext2D, game: Game) => void;
 }

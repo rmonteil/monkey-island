@@ -2,6 +2,7 @@ import type { Pt, Poly } from './geom';
 import type { Game } from './game';
 import type { Actor } from './actor';
 import type { Track } from './audio';
+import type { Env } from './figure';
 
 export type Verb = 'give' | 'open' | 'close' | 'pickup' | 'look' | 'talk' | 'use' | 'push' | 'pull';
 export type Facing = 'left' | 'right' | 'up' | 'down';
@@ -63,8 +64,8 @@ export interface Room {
   depth: { farY: number; nearY: number; farScale: number; nearScale: number };
   hotspots: Hotspot[];
   actors?: Actor[];
-  /** Colour of the light falling on an actor standing at (x, y), 0..1 per channel. */
-  lightAt?: (x: number, y: number) => [number, number, number];
+  /** Lights around an actor standing at (x, y), used to light character sprites. */
+  figureEnv?: (x: number, y: number) => Env;
   enter?: Handler;
   music?: Track;
 }

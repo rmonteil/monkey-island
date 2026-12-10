@@ -398,7 +398,7 @@ export class Game {
     this.room.drawBack?.(g, this);
     for (const h of this.room.hotspots) if (h.draw && (!h.visible || h.visible(this))) h.draw(g, this);
     const actors = this.allActors().sort((a, b) => a.y - b.y);
-    for (const a of actors) a.draw(g, this.scaleAt(a.y), this.room.lightAt?.(a.x, a.y));
+    for (const a of actors) a.draw(g, this.scaleAt(a.y), this.room.figureEnv?.(a.x, a.y));
     this.room.drawFront?.(g, this);
     if (this.fade > 0) {
       g.globalAlpha = this.fade;

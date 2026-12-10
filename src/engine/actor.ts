@@ -1,7 +1,8 @@
 import { findPath, type Pt, type Poly } from './geom';
 import type { Facing, Hotspot } from './types';
+import type { Env } from './figure';
 
-export type Pose = { facing: Facing; walking: boolean; frame: number; talking: boolean; talkFrame: number };
+export type Pose = { facing: Facing; walking: boolean; frame: number; talking: boolean; talkFrame: number; time: number };
 
 /**
  * A character in a room: walks along paths, talks with timed speech
@@ -29,7 +30,7 @@ export class Actor {
   constructor(
     readonly id: string,
     x: number, y: number,
-    readonly sprite: (pose: Pose) => HTMLCanvasElement,
+    readonly sprite: (pose: Pose, env?: Env) => HTMLCanvasElement,
     opts: { textColor: string; height: number },
   ) {
     this.x = x;
@@ -109,40 +110,17 @@ export class Actor {
     return {
       facing: this.facing,
       walking: this.walking,
-      frame: Math.floor(this.walkTime * 8),
+      frame: Math.floor(this.walkTime * 11),
       talking: this.talking,
       talkFrame: Math.floor(this.talkTime * 7),
+      time: performance.now() / 1000,
     };
   }
 
-  draw(g: CanvasRenderingContext2D, scale: number, tint?: [number, number, number]): void {
-    let img = this.sprite(this.pose());
-    if (tint) img = tinted(img, tint);
+  draw(g: CanvasRenderingContext2D, scale: number, env?: Env): void {
+    const img = this.sprite(this.pose(), env);
     const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
     g.drawImage(img, Math.round(this.x - w / 2), Math.round(this.y - h), w, h);
   }
 }
 
-const tintCache = new WeakMap<HTMLCanvasElement, Map<string, HTMLCanvasElement>>();
-
-/** Multiply a sprite by a light colour (cached per sprite and quantised colour). */
-function tinted(img: HTMLCanvasElement, t: [number, number, number]): HTMLCanvasElement {
-  const q = t.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 20));
-  const key = q.join(',');
-  let m = tintCache.get(img);
-  if (!m) tintCache.set(img, (m = new Map()));
-  let c = m.get(key);
-  if (!c) {
-    c = document.createElement('canvas');
-    c.width = img.width; c.height = img.height;
-    const g = c.getContext('2d')!;
-    g.drawImage(img, 0, 0);
-    g.globalCompositeOperation = 'multiply';
-    g.fillStyle = `rgb(${q.map((v) => Math.round((v / 20) * 255)).join(',')})`;
-    g.fillRect(0, 0, c.width, c.height);
-    g.globalCompositeOperation = 'destination-in';
-    g.drawImage(img, 0, 0);
-    m.set(key, c);
-  }
-  return c;
-}

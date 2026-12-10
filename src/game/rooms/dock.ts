@@ -4,6 +4,7 @@ import { paintDockNight, paintDockFront, DOCK_LIGHTS } from '../art/dock-night';
 import { ropeCoil, poleHat, gull } from '../art/props';
 import { font } from '../../engine/font';
 import { QUAY } from '../music';
+import { envFrom } from '../../engine/envs';
 import { createDoorman } from '../npcs';
 
 /** The harbour at dusk, in front of the Sardine Borgne tavern. */
@@ -98,7 +99,7 @@ async function talkToDoorman(game: Game): Promise<void> {
 
 const bernard = createDoorman(98, 122);
 bernard.hotspot = {
-  id: 'doorman', name: 'videur', area: { x: 85, y: 66, w: 26, h: 56 },
+  id: 'doorman', name: 'videur', area: { x: 81, y: 60, w: 34, h: 62 },
   walkTo: { x: 122, y: 124 }, face: 'left', defaultVerb: 'talk',
   verbs: {
     look: (g) => g.say("Un videur. Il est aussi large que la porte, et presque aussi aimable."),
@@ -143,15 +144,11 @@ export const dock: Room = {
     { x: 256, y: 116 }, { x: 316, y: 116 }, { x: 316, y: 142 }, { x: 4, y: 142 },
   ],
   depth: { farY: 116, nearY: 142, farScale: 0.82, nearScale: 1 },
-  lightAt: (x, y) => {
-    // Cool moonlight everywhere, warm pools near the window and lanterns.
-    let r = 0.42, gg = 0.5, b = 0.78;
-    for (const [L, rad] of [[DOCK_LIGHTS.window, 90], [DOCK_LIGHTS.door, 55], [DOCK_LIGHTS.post, 85]] as const) {
-      const k = Math.max(0, 1 - Math.hypot(x - L.x, (y - 22 - L.y) * 0.6) / rad) ** 1.5;
-      r += k * 0.9; gg += k * 0.55; b += k * 0.15;
-    }
-    return [Math.min(1, r), Math.min(1, gg), Math.min(1, b)];
-  },
+  figureEnv: (x, y) => envFrom(x, y, [0.15, 0.18, 0.36], [{ dir: [0.4, -0.55, 0.73], color: [0.42, 0.48, 0.8] }], [
+    { ...DOCK_LIGHTS.window, color: [1.8, 1.0, 0.45], radius: 110 },
+    { ...DOCK_LIGHTS.door, color: [1.5, 0.85, 0.38], radius: 70 },
+    { ...DOCK_LIGHTS.post, color: [1.9, 1.1, 0.5], radius: 105 },
+  ]),
   actors: [bernard],
   hotspots: [
     {

@@ -1,143 +1,64 @@
 import type { Room } from '../../engine/types';
 import type { Game } from '../../engine/game';
-import { WIDTH } from '../../engine/screen';
-import { paintCanvas } from '../../engine/sprite';
+import { paintDock } from '../art/dock';
+import { ropeCoil, poleHat, gull } from '../art/props';
 import { font } from '../../engine/font';
 import { createDoorman } from '../npcs';
 
 /** The harbour at dusk, in front of the Sardine Borgne tavern. */
-const ROOM_H = 144;
 const HORIZON = 70;
-const SKY = ['#1a1033', '#2b1650', '#4a1d63', '#7a2a6b', '#b8456a', '#e3765c', '#f5a65b'];
 const POLE_X = 286;
 
-function rect(g: CanvasRenderingContext2D, col: string, x: number, y: number, w: number, h: number) {
-  g.fillStyle = col;
-  g.fillRect(x, y, w, h);
-}
-
-function disc(g: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
-  for (let y = -r; y <= r; y++) {
-    const w = Math.round(Math.sqrt(r * r - y * y));
-    g.fillRect(cx - w, cy + y, w * 2, 1);
-  }
-}
-
 function paint(): HTMLCanvasElement {
-  return paintCanvas(WIDTH, ROOM_H, (g) => {
-    // Dithered sky.
-    const band = HORIZON / SKY.length;
-    for (let y = 0; y < HORIZON; y++) {
-      const f = y / band, i = Math.floor(f), t = f - i;
-      for (let x = 0; x < WIDTH; x++) {
-        const bayer = (((x & 1) * 2 + (y & 1) * 3) % 4) / 4;
-        g.fillStyle = SKY[Math.min(t > bayer + 0.5 ? i + 1 : i, SKY.length - 1)];
-        g.fillRect(x, y, 1, 1);
-      }
-    }
-    g.fillStyle = '#ffd27a';
-    disc(g, 236, HORIZON - 3, 12);
-    // Distant islands.
-    g.fillStyle = '#2a1230';
-    for (let x = 110; x < 210; x++) {
-      const h = Math.round(Math.max(0, 7 + Math.sin(x / 13) * 4 - Math.abs(x - 160) / 9));
-      if (h > 0) g.fillRect(x, HORIZON - h, 1, h);
-    }
-    // Sea.
-    rect(g, '#1d2450', 0, HORIZON, WIDTH, 34);
-    g.fillStyle = '#26306a';
-    for (let y = HORIZON + 3; y < HORIZON + 34; y += 5) for (let x = (y * 7) % 23; x < WIDTH; x += 31) g.fillRect(x, y, 6, 1);
-    // Dock planks.
-    for (let y = 104, i = 0; y < ROOM_H; i++) {
-      const h = 3 + i;
-      rect(g, i % 2 ? '#6b3d22' : '#5e351d', 0, y, WIDTH, h - 1);
-      rect(g, '#3a2013', 0, y + h - 1, WIDTH, 1);
-      y += h;
-    }
-    g.fillStyle = '#3a2013';
-    for (let x = 20; x < WIDTH; x += 40) g.fillRect(x, 104, 1, ROOM_H - 104);
-
-    // Tavern: timber-framed wall, roof, window, door, sign.
-    rect(g, '#5a4a52', 0, 14, 120, 98);
-    g.fillStyle = '#4a3c44';
-    for (let y = 18; y < 112; y += 6) for (let x = (y / 6) % 2 ? 0 : 7; x < 120; x += 14) g.fillRect(x, y, 12, 1);
-    rect(g, '#2e1c14', 0, 14, 120, 3);
-    for (const x of [0, 36, 76, 116]) rect(g, '#2e1c14', x, 14, 4, 98);
-    for (let i = 0; i < 16; i++) rect(g, '#3a1e1a', 0, 14 - i, 128 - i * 4, 1); // roof
-    rect(g, '#2a1410', 0, 0, 60, 2);
-    // Warm window.
-    rect(g, '#2e1c14', 84, 40, 26, 24);
-    rect(g, '#f4b04a', 86, 42, 22, 20);
-    rect(g, '#ffd98a', 88, 44, 8, 8);
-    rect(g, '#2e1c14', 96, 42, 2, 20);
-    rect(g, '#2e1c14', 86, 51, 22, 2);
-    // Door.
-    rect(g, '#2e1c14', 42, 66, 28, 46);
-    rect(g, '#6a3a1e', 44, 68, 24, 44);
-    g.fillStyle = '#54301a';
-    for (let x = 48; x < 68; x += 5) g.fillRect(x, 68, 1, 44);
-    rect(g, '#d4a83a', 62, 90, 2, 3);
-    // Hanging sign.
-    rect(g, '#2e1c14', 4, 24, 70, 2);
-    rect(g, '#2e1c14', 12, 26, 1, 4); rect(g, '#2e1c14', 66, 26, 1, 4);
-    rect(g, '#7a4a24', 6, 30, 66, 22);
-    rect(g, '#4a2a14', 7, 31, 64, 20);
-    font.draw(g, 'La Sardine', 39, 32, '#e8c070', { align: 'center' });
-    font.draw(g, 'Borgne', 39, 41, '#e8c070', { align: 'center' });
-
-    // Barrel.
-    rect(g, '#7a4524', 142, 88, 22, 28);
-    rect(g, '#7a4524', 140, 92, 26, 20);
-    g.fillStyle = '#3a2416';
-    for (const y of [92, 101, 110]) g.fillRect(140, y, 26, 2);
-    // Crates.
-    for (const [x, y, s] of [[200, 96, 26], [228, 100, 24], [210, 72, 22]] as const) {
-      rect(g, '#8a5a2b', x, y, s, s);
-      g.fillStyle = '#5c3a1a';
-      g.fillRect(x, y, s, 2); g.fillRect(x, y + s - 2, s, 2);
-      g.fillRect(x, y, 2, s); g.fillRect(x + s - 2, y, 2, s);
-      for (let i = 0; i < s; i++) g.fillRect(x + i, y + i, 2, 1);
-    }
-    // Mooring pole at the end of the dock.
-    rect(g, '#3a2013', POLE_X, 46, 6, 66);
-    rect(g, '#2a160c', POLE_X, 46, 6, 2);
-  });
+  const c = paintDock().toCanvas();
+  const g = c.getContext('2d')!;
+  font.draw(g, 'La Sardine', 49, 33, '#f0c870', { align: 'center', outline: '#2a160c' });
+  font.draw(g, 'Borgne', 49, 43, '#f0c870', { align: 'center', outline: '#2a160c' });
+  return c;
 }
+
+/** Chimney smoke and the flickering lantern. */
+function drawAmbient(g: CanvasRenderingContext2D, game: Game): void {
+  const t = game.time;
+  for (let i = 0; i < 7; i++) {
+    const age = (t * 0.35 + i / 7) % 1;
+    const x = 25 + Math.sin(age * 5 + i) * 3 + age * 22;
+    const y = -2 - age * 26 + 26;
+    const r = 2 + age * 4;
+    g.fillStyle = age < 0.5 ? 'rgba(90,80,100,0.55)' : 'rgba(110,90,110,0.35)';
+    g.fillRect(Math.round(x - r), Math.round(y - 30 - r / 2), Math.round(r * 2), Math.round(r));
+  }
+  g.fillStyle = Math.sin(t * 11) + Math.sin(t * 17) > 1.2 ? '#fff6d0' : '#fcc864';
+  g.fillRect(75, 61, 2, 3);
+}
+
+/** Areas of the background that stand in front of the sea (crates). */
+const CRATES = [[210, 74, 22], [200, 96, 26], [228, 100, 24]] as const;
+const overSea = (x: number, y: number, w: number) =>
+  !CRATES.some(([cx, cy, sz]) => x + w > cx && x < cx + sz && y >= cy && y < cy + sz);
 
 function drawWater(g: CanvasRenderingContext2D, game: Game): void {
-  g.fillStyle = '#f5a65b';
+  g.fillStyle = '#fcd07a';
   for (let row = 0; row < 7; row++) {
     const y = HORIZON + 2 + row * 4;
     const spread = 8 + row * 4;
     for (let k = 0; k < 3; k++) {
       const x = 236 + Math.round(Math.sin(game.time * 1.5 + row * 1.7 + k * 2.3) * spread) - 2;
-      g.fillRect(x, y, 3 + (row >> 1), 1);
+      const w = 3 + (row >> 1);
+      if (overSea(x, y, w)) g.fillRect(x, y, w, 1);
     }
   }
 }
 
-function gullAt(g: CanvasRenderingContext2D, x: number, y: number, wingsUp: boolean): void {
-  rect(g, '#e8e8f0', x + 2, y + 4, 10, 5);
-  rect(g, '#e8e8f0', x + 9, y + 1, 4, 4);
-  rect(g, '#9aa0b0', wingsUp ? x - 2 : x + 2, wingsUp ? y : y + 4, wingsUp ? 8 : 7, 2);
-  rect(g, '#f0a020', x + 13, y + 3, 3, 1);
-  rect(g, '#000', x + 11, y + 2, 1, 1);
-}
-
 function drawPoleTop(g: CanvasRenderingContext2D, game: Game): void {
-  if (!game.flags.hatTaken) {
-    // Tricorn hat on top of the pole.
-    rect(g, '#1e1620', POLE_X - 5, 40, 16, 3);
-    rect(g, '#1e1620', POLE_X - 1, 36, 8, 5);
-    rect(g, '#d4a83a', POLE_X - 5, 42, 16, 1);
-  }
+  if (!game.flags.hatTaken) g.drawImage(poleHat(), POLE_X - 7, 37);
   const left = game.flags.gullLeftAt as number | undefined;
   if (left === undefined) {
-    const blink = Math.floor(game.time * 2) % 7 === 0;
-    gullAt(g, POLE_X - 4, 28, blink);
+    const flap = Math.floor(game.time * 2) % 7 === 0;
+    g.drawImage(gull(flap), POLE_X - 6, 25);
   } else {
     const t = game.time - left;
-    if (t < 4) gullAt(g, POLE_X - 4 - t * 70, 28 - t * 20 + Math.sin(t * 12) * 2, Math.floor(t * 8) % 2 === 0);
+    if (t < 4) g.drawImage(gull(Math.floor(t * 8) % 2 === 0), Math.round(POLE_X - 6 - t * 70), Math.round(25 - t * 20 + Math.sin(t * 12) * 2));
   }
 }
 
@@ -210,7 +131,7 @@ async function enterTavern(g: Game): Promise<void> {
 export const dock: Room = {
   id: 'dock',
   paint,
-  drawBack: (g, game) => { drawWater(g, game); drawPoleTop(g, game); },
+  drawBack: (g, game) => { drawWater(g, game); drawAmbient(g, game); drawPoleTop(g, game); },
   walkable: [
     { x: 4, y: 116 }, { x: 196, y: 116 }, { x: 196, y: 128 }, { x: 256, y: 128 },
     { x: 256, y: 116 }, { x: 316, y: 116 }, { x: 316, y: 142 }, { x: 4, y: 142 },
@@ -264,10 +185,7 @@ export const dock: Room = {
       id: 'rope', name: 'corde', area: { x: 176, y: 128, w: 18, h: 9 },
       visible: (g) => !g.flags.ropeTaken,
       defaultVerb: 'pickup',
-      draw: (g) => {
-        rect(g, '#c9a15a', 178, 130, 14, 1); rect(g, '#c9a15a', 177, 131, 16, 3); rect(g, '#c9a15a', 178, 134, 14, 1);
-        rect(g, '#8a6a32', 180, 132, 10, 1);
-      },
+      draw: (g) => g.drawImage(ropeCoil(), 175, 128),
       verbs: {
         look: (g) => g.say("Quelqu'un a laissé traîner une corde."),
         pickup: async (g) => {

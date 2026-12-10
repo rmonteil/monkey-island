@@ -106,6 +106,8 @@ export class Game {
   private actionToken = 0;
   private choice: Choice | null = null;
   private card: { lines: string[]; resolve: (i: number) => void; options?: string[]; hot?: number } | null = null;
+  /** Seconds of screen shake left. */
+  private shakeLeft = 0;
   /** Extra layer drawn over the room and under the speech (duel gauge…). */
   overlay: ((g: CanvasRenderingContext2D) => void) | null = null;
   private iconCache = new Map<string, HTMLCanvasElement>();
@@ -170,6 +172,9 @@ export class Game {
 
   /** True when the player has control and the hero stands still. */
   get idle(): boolean { return this.busy === 0 && !this.hero.walking && !this.card; }
+
+  /** Shake the room view (hiccups, cannon shots, crashes). */
+  shake(seconds = 0.5): void { this.shakeLeft = seconds; }
 
   /** Pause a script for a while. */
   wait(ms: number): Promise<void> { return new Promise((r) => setTimeout(r, ms)); }
@@ -314,6 +319,7 @@ export class Game {
 
   update(dt: number): void {
     this.time += dt;
+    this.shakeLeft = Math.max(0, this.shakeLeft - dt);
     if (this.fade !== this.fadeTarget) {
       this.fade += Math.sign(this.fadeTarget - this.fade) * Math.min(Math.abs(this.fadeTarget - this.fade), dt / 0.35);
       if (this.fade === this.fadeTarget) { const r = this.fadeDone; this.fadeDone = null; r?.(); }
@@ -527,12 +533,19 @@ export class Game {
       this.drawCursor();
       return;
     }
+    const shaking = this.shakeLeft > 0;
+    if (shaking) {
+      g.save();
+      g.beginPath(); g.rect(0, 0, WIDTH, ROOM_H); g.clip();
+      g.translate(Math.round(Math.sin(this.time * 70) * 2), Math.round(Math.cos(this.time * 53) * 1.5));
+    }
     g.drawImage(this.background, 0, 0);
     this.room.drawBack?.(g, this);
     for (const h of this.room.hotspots) if (h.draw && (!h.visible || h.visible(this))) h.draw(g, this);
     const actors = this.allActors().sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw(g, this.scaleAt(a.y), this.room.lightAt?.(a.x, a.y));
     this.room.drawFront?.(g, this);
+    if (shaking) g.restore();
     this.overlay?.(g);
     if (this.fade > 0) {
       g.globalAlpha = this.fade;

@@ -1,6 +1,8 @@
 import type { Item } from '../engine/types';
 import { setHeroHat } from './hero';
 import { ICONS } from './art/icons';
+import { STORY_ICONS } from './art/story-icons';
+import { lucienWakes } from './rooms/tavern';
 
 export const ITEMS: Record<string, Item> = {
   rope: {
@@ -55,8 +57,25 @@ export const ITEMS: Record<string, Item> = {
         await g.wait(900);
         await g.say('...');
         await g.say("C'est... délicieusement corrosif.");
-        await g.completeLevel();
+        await lucienWakes(g);
       },
+    },
+  },
+  ardoise: {
+    id: 'ardoise',
+    name: 'ardoise',
+    icon: STORY_ICONS.ardoise,
+    verbs: {
+      look: (g) => g.say("Une ardoise couverte de dettes. « Barbe-Grise : 3 tournées. Depuis 10 ans. Intérêts : beaucoup. »"),
+    },
+  },
+  titre: {
+    id: 'titre',
+    name: 'titre de propriété',
+    icon: STORY_ICONS.titre,
+    verbs: {
+      look: (g) => g.say("Le titre de propriété de la Vieille Godasse. Il y a une tache de grog en forme d'Afrique."),
+      open: (g) => g.say("« La Vieille Godasse, trois-mâts, état : flotte (parfois). »"),
     },
   },
 };

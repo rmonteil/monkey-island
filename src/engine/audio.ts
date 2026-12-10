@@ -18,7 +18,7 @@ export interface Track {
   volume?: number;
 }
 
-export type Sfx = 'blip' | 'pickup' | 'door' | 'gull' | 'glug' | 'whoosh' | 'coin' | 'clang';
+export type Sfx = 'blip' | 'pickup' | 'door' | 'gull' | 'glug' | 'whoosh' | 'coin' | 'clang' | 'hic';
 
 const freq = (m: number) => 440 * 2 ** ((m - 69) / 12);
 
@@ -192,6 +192,7 @@ export class Audio {
       case 'door': this.tone(140, 50, t, 0.25, 'triangle', 0.5); this.click(t, 0.3); break;
       case 'gull': for (let i = 0; i < 3; i++) this.tone(1500, 900, t + i * 0.16, 0.13, 'sawtooth', 0.05); break;
       case 'glug': for (let i = 0; i < 4; i++) this.tone(300 + i * 40, 120, t + i * 0.18, 0.12, 'sine', 0.3); break;
+      case 'hic': this.tone(180, 520, t, 0.09, 'square', 0.3); this.tone(90, 40, t, 0.35, 'triangle', 0.6); this.click(t, 0.5); break;
       case 'clang':
         // Two inharmonic partials and a click: steel on steel.
         this.tone(2400, 2300, t, 0.35, 'square', 0.04);

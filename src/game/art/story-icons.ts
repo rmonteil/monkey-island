@@ -17,6 +17,7 @@ const YELLOW = ['#4a3a08', '#8a6a10', '#c89a1a', '#f0c830', '#fff080'];
 const GREEN = ['#0e2a12', '#1e4a22', '#2e6a32', '#4a8a4a', '#7aba6a'];
 const SEA = ['#0a2a4a', '#1a4a7a', '#3a7aaa', '#6aaad0', '#a8d8f0'];
 const STEELR = ['#2a2a32', '#4a4a56', '#7a7a88', '#aaaab8', '#e0e0ea'];
+const SCARLET = ['#3a0606', '#7a0e0a', '#b81a12', '#e83a2a', '#ff7a5a'];
 
 export const STORY_ICONS = {
   /** "You are here" board, unscrewed from its post. */
@@ -59,8 +60,48 @@ export const STORY_ICONS = {
     for (const y of [4, 6, 8]) p.line(9, y, 22, y, PAPER, 0.15);
     p.ellipse(17, 12, 5, 3, INK, (x, y) => (Math.abs(Math.hypot((x - 17) / 5, (y - 12) / 3) - 0.8) < 0.25 ? 2 : 1));
   }),
-  /** Placeholder for later chapters. */
-  steel: draw((p) => { p.line(4, 14, 28, 3, STEELR, 3); }),
+  /** A bowl of Firmin's soup, steaming and slightly corrosive. */
+  soupe: draw((p) => {
+    p.fill(7, 8, 25, 17, (x, y) => ((x - 16) / 9) ** 2 + ((y - 8) / 8) ** 2 < 1 && y >= 9, P.white, (x, y) => clamp01(0.4 + (16 - x) * 0.03 - (y - 9) * 0.03));
+    p.ellipse(16, 9, 8, 2, ['#5a1a08', '#8a3a10', '#c86a20', '#e8a040'], (x) => clamp01(0.5 + (16 - x) * 0.04));
+    for (const [x, y] of [[13, 5], [17, 3], [20, 5]]) p.set(x, y, P.grey, 3);
+  }),
+  /** Gertrude's oil can. */
+  burette: draw((p) => {
+    p.ellipse(13, 12, 7, 5, STEELR, (x, y) => clamp01(0.55 + (13 - x) * 0.05 - (y - 12) * 0.05));
+    p.line(19, 9, 29, 3, STEELR, 2);
+    p.rect(11, 4, 4, 4, STEELR, 1);
+    p.line(5, 8, 7, 14, STEELR, 1);
+  }),
+  /** Maître Pointevers' rapier. */
+  epee: draw((p) => {
+    p.line(9, 15, 30, 2, STEELR, 4); p.line(9, 16, 30, 3, STEELR, 2);
+    p.line(4, 12, 10, 17, P.gold, 2); p.line(5, 13, 9, 17, P.gold, 3);
+    p.line(2, 18, 5, 16, WOOD, 2);
+  }),
+  /** Torn theatre poster, rolled. */
+  affiche: draw((p) => {
+    p.rect(6, 3, 20, 13, PAPER, (x, y) => clamp01(0.7 + (noise(x / 3, y / 3, 16) - 0.5) * 0.3));
+    p.rect(6, 5, 20, 3, INK, 1);
+    p.line(8, 11, 22, 11, PAPER, 0.2); p.line(8, 13, 18, 13, PAPER, 0.2);
+    p.set(26, 15, PAPER, 0); p.set(25, 16, PAPER, 0);
+  }),
+  /** The Master's notebook of ripostes. */
+  carnet: draw((p) => {
+    p.rect(7, 2, 18, 15, INK, 0);
+    p.rect(8, 3, 16, 13, ['#2a0a0a', '#4a1a14', '#6a2a1e'], (x) => clamp01(0.5 + (16 - x) * 0.03));
+    p.rect(22, 3, 2, 13, PAPER, 0.8);
+    p.rect(11, 7, 10, 3, P.gold, 0.7);
+  }),
+  /** Alexandrin, ready to perch. */
+  perroquet: draw((p) => {
+    p.ellipse(15, 10, 5, 6, SCARLET, (x) => clamp01(0.55 + (15 - x) * 0.06));
+    p.line(12, 12, 10, 17, SEA, 2);
+    p.ellipse(18, 5, 3.5, 3.5, SCARLET, 0.7);
+    p.ellipse(13, 10, 2.5, 4, GREEN, 0.6);
+    p.set(19, 4, P.white, 1); p.set(20, 4, P.dark, 0);
+    p.rect(21, 5, 2, 3, P.white, 0);
+  }),
 
   /** Mère Trognon's slate of debts, chalk tally marks. */
   ardoise: draw((p) => {

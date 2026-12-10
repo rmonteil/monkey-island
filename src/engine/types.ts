@@ -62,5 +62,7 @@ export interface Room {
   depth: { farY: number; nearY: number; farScale: number; nearScale: number };
   hotspots: Hotspot[];
   actors?: Actor[];
+  /** Colour of the light falling on an actor standing at (x, y), 0..1 per channel. */
+  lightAt?: (x: number, y: number) => [number, number, number];
   enter?: Handler;
 }

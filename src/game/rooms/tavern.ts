@@ -1,6 +1,6 @@
 import type { Room } from '../../engine/types';
 import type { Game } from '../../engine/game';
-import { paintTavern } from '../art/tavern';
+import { paintTavernLit, FIRE } from '../art/tavern-lit';
 import { createBarkeep } from '../npcs';
 
 /** Inside the Sardine Borgne: fireplace, a sleeping pirate, the counter. */
@@ -11,7 +11,7 @@ function rect(g: CanvasRenderingContext2D, col: string, x: number, y: number, w:
 }
 
 function paint(): HTMLCanvasElement {
-  return paintTavern().toCanvas();
+  return paintTavernLit();
 }
 
 /** Fire, lantern glow: drawn each frame behind the actors. */
@@ -40,7 +40,7 @@ function drawBack(g: CanvasRenderingContext2D, game: Game): void {
     g.fillRect(Math.round(88 + i * 4 + Math.sin(t * 3 + i) * 3), Math.round(90 - age * 22), 1, 1);
   }
   // Hanging lanterns with an iron frame and a flickering flame.
-  for (const x of [50, 196]) {
+  for (const x of [50, 196, 264]) {
     rect(g, '#1a1418', x + 3, 9, 1, 15);
     rect(g, '#2a2430', x, 23, 8, 2);
     const on = Math.sin(t * 13 + x) > 0.5;
@@ -125,6 +125,11 @@ export const tavern: Room = {
     { x: 304, y: 142 }, { x: 14, y: 142 },
   ],
   depth: { farY: 114, nearY: 142, farScale: 0.86, nearScale: 1 },
+  lightAt: (x) => {
+    // Warm firelight, fading with the distance to the hearth.
+    const k = Math.max(0, 1 - Math.abs(x - FIRE.x) / 230);
+    return [0.55 + 0.45 * k, 0.42 + 0.33 * k, 0.38 + 0.12 * k];
+  },
   actors: [mother],
   hotspots: [
     {

@@ -1,6 +1,6 @@
 import type { Room } from '../../engine/types';
 import type { Game } from '../../engine/game';
-import { paintDock } from '../art/dock';
+import { paintDockNight, paintDockFront, DOCK_LIGHTS } from '../art/dock-night';
 import { ropeCoil, poleHat, gull } from '../art/props';
 import { font } from '../../engine/font';
 import { createDoorman } from '../npcs';
@@ -10,26 +10,26 @@ const HORIZON = 70;
 const POLE_X = 286;
 
 function paint(): HTMLCanvasElement {
-  const c = paintDock().toCanvas();
+  const c = paintDockNight();
   const g = c.getContext('2d')!;
-  font.draw(g, 'La Sardine', 49, 33, '#f0c870', { align: 'center', outline: '#2a160c' });
-  font.draw(g, 'Borgne', 49, 43, '#f0c870', { align: 'center', outline: '#2a160c' });
+  font.draw(g, 'La Sardine', 54, 43, '#f0c060', { align: 'center' });
+  font.draw(g, 'Borgne', 54, 51, '#f0c060', { align: 'center' });
   return c;
 }
 
-/** Chimney smoke and the flickering lantern. */
+/** Flickering lanterns and a lighthouse beam sweeping the sky. */
 function drawAmbient(g: CanvasRenderingContext2D, game: Game): void {
   const t = game.time;
-  for (let i = 0; i < 7; i++) {
-    const age = (t * 0.35 + i / 7) % 1;
-    const x = 25 + Math.sin(age * 5 + i) * 3 + age * 22;
-    const y = -2 - age * 26 + 26;
-    const r = 2 + age * 4;
-    g.fillStyle = age < 0.5 ? 'rgba(90,80,100,0.55)' : 'rgba(110,90,110,0.35)';
-    g.fillRect(Math.round(x - r), Math.round(y - 30 - r / 2), Math.round(r * 2), Math.round(r));
+  const flick = (k: number) => (Math.sin(t * 11 + k) + Math.sin(t * 17 + k * 2) > 1.1 ? '#fff6d0' : '#ffd070');
+  g.fillStyle = flick(0); g.fillRect(75, 61, 2, 3);
+  g.fillStyle = flick(3); g.fillRect(180, 60, 2, 4);
+  // Lighthouse lamp pulses.
+  if (Math.sin(t * 1.6) > 0.3) {
+    g.fillStyle = '#fffbe0';
+    g.fillRect(147, HORIZON - 34, 5, 4);
+    g.fillStyle = 'rgba(255,240,170,0.25)';
+    g.fillRect(143, HORIZON - 35, 13, 6);
   }
-  g.fillStyle = Math.sin(t * 11) + Math.sin(t * 17) > 1.2 ? '#fff6d0' : '#fcc864';
-  g.fillRect(75, 61, 2, 3);
 }
 
 /** Areas of the background that stand in front of the sea (crates). */
@@ -38,12 +38,12 @@ const overSea = (x: number, y: number, w: number) =>
   !CRATES.some(([cx, cy, sz]) => x + w > cx && x < cx + sz && y >= cy && y < cy + sz);
 
 function drawWater(g: CanvasRenderingContext2D, game: Game): void {
-  g.fillStyle = '#fcd07a';
+  g.fillStyle = '#e8ecff';
   for (let row = 0; row < 7; row++) {
     const y = HORIZON + 2 + row * 4;
-    const spread = 8 + row * 4;
-    for (let k = 0; k < 3; k++) {
-      const x = 236 + Math.round(Math.sin(game.time * 1.5 + row * 1.7 + k * 2.3) * spread) - 2;
+    const spread = 6 + row * 3;
+    for (let k = 0; k < 2; k++) {
+      const x = 252 + Math.round(Math.sin(game.time * 1.3 + row * 1.7 + k * 2.3) * spread) - 2;
       const w = 3 + (row >> 1);
       if (overSea(x, y, w)) g.fillRect(x, y, w, 1);
     }
@@ -128,28 +128,56 @@ async function enterTavern(g: Game): Promise<void> {
   await g.enterRoom('tavern', { x: 30, y: 128 }, 'right');
 }
 
+let front: HTMLCanvasElement | null = null;
+
 export const dock: Room = {
   id: 'dock',
   paint,
+  drawFront: (g) => g.drawImage((front ??= paintDockFront()), 0, 0),
   drawBack: (g, game) => { drawWater(g, game); drawAmbient(g, game); drawPoleTop(g, game); },
   walkable: [
     { x: 4, y: 116 }, { x: 196, y: 116 }, { x: 196, y: 128 }, { x: 256, y: 128 },
     { x: 256, y: 116 }, { x: 316, y: 116 }, { x: 316, y: 142 }, { x: 4, y: 142 },
   ],
   depth: { farY: 116, nearY: 142, farScale: 0.82, nearScale: 1 },
+  lightAt: (x, y) => {
+    // Cool moonlight everywhere, warm pools near the window and lanterns.
+    let r = 0.42, gg = 0.5, b = 0.78;
+    for (const [L, rad] of [[DOCK_LIGHTS.window, 90], [DOCK_LIGHTS.door, 55], [DOCK_LIGHTS.post, 85]] as const) {
+      const k = Math.max(0, 1 - Math.hypot(x - L.x, (y - 22 - L.y) * 0.6) / rad) ** 1.5;
+      r += k * 0.9; gg += k * 0.55; b += k * 0.15;
+    }
+    return [Math.min(1, r), Math.min(1, gg), Math.min(1, b)];
+  },
   actors: [bernard],
   hotspots: [
     {
-      id: 'sunset', name: 'coucher de soleil', area: { x: 222, y: 52, w: 30, h: 18 },
-      verbs: { look: (g) => g.say("Magnifique. Ça donne envie de partir à l'aventure. Ou de faire la sieste.") },
+      id: 'moon', name: 'lune', area: { x: 243, y: 13, w: 18, h: 18 },
+      verbs: { look: (g) => g.say("Une belle pleine lune. Parfait pour une nuit d'aventure. Ou pour dormir.") },
     },
     {
-      id: 'sign', name: 'enseigne', area: { x: 6, y: 24, w: 66, h: 28 },
-      walkTo: { x: 40, y: 120 }, face: 'up',
+      id: 'ship', name: 'galion', area: { x: 254, y: 28, w: 46, h: 42 },
+      verbs: { look: (g) => g.say("Un vrai galion, au mouillage. Un jour, j'aurai le mien. Un petit, pour commencer.") },
+    },
+    {
+      id: 'lighthouse', name: 'phare', area: { x: 143, y: 34, w: 13, h: 26 },
+      verbs: { look: (g) => g.say("Le phare de l'île d'en face. Il éclaire surtout les mouettes.") },
+    },
+    {
+      id: 'lamp', name: 'lanterne', area: { x: 176, y: 54, w: 11, h: 14 },
+      walkTo: { x: 181, y: 120 }, face: 'up',
+      verbs: {
+        look: (g) => g.say("Une lanterne. Elle éclaire le quai et attire tous les papillons de nuit de l'île."),
+        pickup: (g) => g.say('Elle est clouée au poteau. Et elle est brûlante.'),
+      },
+    },
+    {
+      id: 'sign', name: 'enseigne', area: { x: 28, y: 40, w: 52, h: 22 },
+      walkTo: { x: 54, y: 120 }, face: 'up',
       verbs: { look: (g) => g.say('« La Sardine Borgne ». Le meilleur grog de la côte. Et le seul.') },
     },
     {
-      id: 'window', name: 'fenêtre', area: { x: 84, y: 40, w: 26, h: 24 },
+      id: 'window', name: 'fenêtre', area: { x: 81, y: 42, w: 32, h: 27 },
       verbs: {
         look: (g) => g.say("On entend des chants de pirates à l'intérieur. Et des verres qui se cassent."),
         open: (g) => g.say('Entrer par la fenêtre ? Ce ne serait pas très élégant.'),

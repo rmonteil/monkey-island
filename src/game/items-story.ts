@@ -77,4 +77,8 @@ export const STORY_ITEMS: Record<string, Item> = {
       talk: (g) => g.say('Il me répond en douze pieds. Je ne comprends que la moitié. Six pieds, donc.'),
     },
   },
+  cleFort: {
+    id: 'cleFort', name: 'clé du fort', icon: STORY_ICONS.cleFort,
+    verbs: { look: (g) => g.say("La clé de Fort-Paperasse. L'anneau est un anneau de classeur. Évidemment.") },
+  },
 };

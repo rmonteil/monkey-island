@@ -334,7 +334,8 @@ ma tête. Il y a de la place. »). La liste complète des ripostes est au niveau
 6. **Le tutoriel de duel.** Avec R1 à R5 connues, Parler à Alexandrin : « Maintenant, je t'attaque. » Mini-duel contre
    le perroquet (règles complètes au niveau 4, avec seulement les attaques d'Alexandrin ci-dessous et une piste de
    3 cases au lieu de 5). Si Gaspard perd, il recommence sans pénalité. Quand il gagne, Alexandrin rejoint l'équipage
-   (« Je viens avec toi, rimailleur. Il faut bien qu'on t'apprenne. ») et se perche sur l'épaule de Gaspard.
+   (« Je viens avec toi, rimailleur. Il faut bien qu'on t'apprenne. ») et se perche sur l'épaule de Gaspard. Il entre dans l'inventaire sous la forme de l'objet `perroquet`
+   (« Alexandrin, perché sur mon épaule »), qu'on peut Utiliser avec des choses au niveau 5.
 
 Attaques d'Alexandrin pendant le tutoriel (chacune se pare avec la riposte de même rime, voir le tableau du niveau 4) :
 - « Je pique ta caboche, en avance, avec art ! » → Haute, R1
@@ -550,4 +551,243 @@ attendent. »
 
 ---
 
-*La suite (niveaux 5 et 6) est ajoutée au fur et à mesure.*
+## Niveau 5 : Fort-Paperasse
+
+*À l'intérieur de la forteresse de la Compagnie. Pas un garde armé : seulement des guichets, des files d'attente et
+des formulaires. Objectif : faire libérer Barbe-Grise **légalement**, en retournant la paperasse contre elle-même.
+Gag récurrent du jeu : depuis Bernard (les chapeaux) et Bertrand (les chaussures), chacun juge sur la tenue.*
+
+### Lieux
+
+- **Salle d'attente** (`hall`) : immense, des dizaines de personnes qui attendent, certaines avec des barbes très
+  longues. Un distributeur de tickets. Un afficheur à palettes « NUMÉRO APPELÉ : 12 ». Un huissier devant la porte des
+  guichets, qui ne laisse passer que le numéro appelé. Une pile de formulaires vierges sur une table.
+- **Couloir des guichets** (`guichets`) : guichet A « Libérations » (Madame Agrafe), guichet B « Visites » (Monsieur
+  Cachet, muté ici), une porte « ARCHIVES — personnel uniquement » gardée par un archiviste, une porte « Bureau du chef
+  de service ». Escalier vers le cachot (fermé par une grille, gardée par un geôlier).
+- **Archives** (`archives`) : rayonnages à perte de vue, échelles, poussière, un chat qui dort sur la lettre B.
+- **Bureau du chef** (`bureauChef`) : un bureau, un fauteuil, un porte-manteau avec un grand manteau à épaulettes dorées,
+  le tampon « APPROUVÉ » sur le sous-main. Personne. Une plaque « En réunion » posée sur le fauteuil, couverte de
+  poussière.
+- **Cachot** (`cachot`) : une cellule confortable mais triste. Barbe-Grise, sa barbe immense étalée comme un tapis.
+
+### Personnages du niveau
+
+- **L'huissier** (`huissier`) : appelle les numéros. « Numéro treize ! … Numéro treize ? … Bon. Pause café. »
+- **Madame Agrafe** (`agrafe`) : guichet des libérations. Lunettes en demi-lune, ne lève jamais les yeux.
+- **Monsieur Cachet** : reconnaît Gaspard. « Vous ! L'épave ! Je vous préviens, ici, c'est beaucoup plus strict. »
+- **L'archiviste** (`archiviste`) : ne laisse entrer que les gens qui portent un dossier.
+- **Le geôlier** (`geolier`) : tricote. Ne laisse passer que sur présentation d'un permis de visite.
+- **Barbe-Grise**.
+
+### Objets
+
+| id | nom | où | usage |
+|----|-----|----|-------|
+| `ticket` | ticket n° 9 999 | distributeur | Montrer à l'huissier quand le 9 999 est appelé |
+| `formulaire` | formulaire vierge | table de la salle d'attente | Avoir l'air d'un employé pour l'archiviste ; devient le L-12 |
+| `extrait` | extrait du dossier de Barbe-Grise | archives | Donner à Cachet, puis à Madame Agrafe |
+| `permisVisite` | permis de visite | Cachet | Donner au geôlier |
+| `attestation` | attestation de présence signée | Barbe-Grise | Donner à Madame Agrafe |
+| `manteau` | manteau de chef de service | bureau du chef | Utiliser (le porter) |
+| `tampon` | tampon « APPROUVÉ » | bureau du chef | Utiliser avec le formulaire L-12 ; resservira au niveau 6 |
+
+### Énigmes et solution
+
+1. **Le ticket.** Prendre un ticket au distributeur : n° 9 999. L'afficheur indique 12. L'huissier bloque la porte :
+   « Attendez votre numéro. »
+   Utiliser `perroquet` avec l'afficheur (ou avec la sonnette de l'huissier) : Alexandrin imite le « ding » de la
+   sonnette, en rafale. L'afficheur s'emballe : 13, 14, 15… 9 999 (accéléré avec un bruitage de palettes). L'huissier,
+   perplexe : « Numéro neuf mille neuf cent quatre-vingt-dix-neuf ? » Toute la salle regarde son ticket et soupire.
+   Donner le ticket à l'huissier : Gaspard entre dans le couloir des guichets.
+2. **Le dossier.** Madame Agrafe (guichet A) exige, pour toute libération, un formulaire L-12 avec le numéro de dossier,
+   une attestation de présence du détenu signée, un motif valable et le tampon du chef de service.
+   L'archiviste refuse l'entrée des archives : « Personnel uniquement. » Prendre un formulaire vierge dans la salle
+   d'attente, revenir : l'archiviste voit Gaspard avec un papier à la main. « Ah, un collègue avec un dossier. Passez. »
+   Aux archives, Regarder les rayonnages, puis le chat qui dort sur la lettre B : Pousser le chat (« Pardon, monsieur le
+   chat. »). Prendre le dossier de Barbe-Grise : quarante volumes, trop lourd, mais Gaspard recopie l'essentiel : `extrait`.
+   Regarder l'extrait : « Dossier B-G 0001. Peine : dix ans. Fin de peine : hier. Statut : en attente de traitement. »
+   Gaspard : « Il aurait dû sortir hier ! Il attend juste qu'on remplisse un papier. »
+3. **La visite.** Donner `extrait` à Monsieur Cachet (guichet B) : il délivre un `permisVisite`, en grommelant.
+   Donner le permis au geôlier : la grille s'ouvre. Scène avec Barbe-Grise (dialogue ci-dessous). Il signe l'attestation
+   avec l'empreinte de patte de Hubert, sa souris (« Il signe mieux que moi. »). Gaspard obtient `attestation`.
+4. **Le motif.** Donner `extrait` et `attestation` à Madame Agrafe. Elle demande le motif, choix de dialogue :
+   « Erreur administrative » (« Il n'y a jamais d'erreur administrative. »), « Il est très gentil »
+   (« Ce n'est pas un motif. C'est un défaut. »), « Peine purgée » (« … C'est valable. »). Avec le bon motif, elle remplit
+   le L-12 avec le `formulaire` de Gaspard, puis : « Il manque le tampon du chef de service. Le chef est en réunion. »
+5. **Le chef.** Ouvrir la porte du bureau du chef : il n'y a personne depuis des années. Prendre le tampon :
+   « Je ne suis pas le chef. On ne tamponne pas sans être le chef. Même moi, je sais ça. »
+   Prendre le manteau sur le porte-manteau, l'Utiliser (le porter). Gaspard ressort en manteau à épaulettes dorées.
+   Madame Agrafe, sans lever les yeux, voit les épaulettes : « Ah, monsieur le chef. Vous tombez bien, j'ai un L-12 à
+   tamponner. » Prendre le tampon devient possible ; Utiliser `tampon` avec le L-12 (au guichet A) : « APPROUVÉ ».
+   Gaspard garde le tampon dans sa poche. Madame Agrafe : « Libération enregistrée. Bonne journée, monsieur le chef. »
+6. **La sortie.** Retour au cachot : le geôlier ouvre la cellule. Cinématique de sortie (ci-dessous).
+
+### Dialogues clés
+
+Rencontre avec Barbe-Grise :
+> **Barbe-Grise** : Qui va là ? Un geôlier ? Un fantôme ? Un vendeur de brosses à barbe ?
+> **Gaspard** : Gaspard Lacrevette, futur pirate. Je viens vous libérer, capitaine. De la part de la Mère Trognon.
+> **Barbe-Grise** : Trognon ! Ma douce, ma terrible Trognon ! Elle m'attend toujours ?
+> **Gaspard** : Elle attend surtout ses trois tournées. *(Il montre l'ardoise.)*
+> **Barbe-Grise** : Trois ? J'aurais juré quatre. Ou douze. Je ne suis pas doué avec les chiffres. C'est pour ça
+> que j'ai caché mon trésor avec un code à chiffres. Pour que personne ne le trouve. Même pas moi.
+
+Choix de dialogue avec Barbe-Grise :
+- « Pourquoi la Baronne vous a fait enfermer ? » → « Je n'en sais rien ! Je ne l'ai jamais vue. Enfin… je crois.
+  Elle a une voix qui me dit quelque chose. »
+- « C'est quoi, le Trésor des Trois Tournées ? » → « Ce que j'ai de plus précieux. Dans une grotte de la Crique du
+  Crâne Chauve. Avec de quoi payer Trognon, et bien plus. »
+- « Qu'est-ce qu'il y a dans votre barbe ? » → « Une boussole, un biscuit et Hubert. Ne réveille pas Hubert. »
+- « Signez-moi ça, s'il vous plaît. » → la signature (étape 3).
+
+Sortie du fort :
+> *(Barbe-Grise sort, ébloui. Dans la salle d'attente, tout le monde applaudit, puis reprend son ticket.)*
+> *(Au balcon, la Baronne Tampon-Duroc apparaît, monocle tremblant.)*
+> **Baronne** : Qu'est-ce que c'est que ça ? Qui a libéré ce forban ?
+> **Madame Agrafe** : Le chef de service, madame la Baronne. Tout est en règle.
+> **Baronne** : Nous n'avons pas de chef de service depuis 1687 !
+> **Baronne** : Ce dossier est… INCOMPLET ! Gardes ! Rattrapez-les !
+> *(Gaspard et Barbe-Grise courent jusqu'au pont-levis, où Fendlair, une serviette autour du cou, leur fait une
+> révérence au passage. L'équipage hisse les voiles.)*
+> **Barbe-Grise** : Cap sur la Crique du Crâne Chauve, moussaillon !
+> **Paulette** : C'est par où ?
+> **Tous** : NON !
+
+Carte : « Fin du niveau 5. La *Vieille Godasse* file vers le trésor, la Baronne à ses trousses. »
+
+---
+
+## Niveau 6 : Le Trésor des Trois Tournées
+
+*La Crique du Crâne Chauve, puis retour à la Sardine Borgne pour la confrontation finale. Objectif : trouver le trésor,
+découvrir le secret de la Baronne et la vaincre… avec un tampon.*
+
+### Lieux
+
+- **Crique du Crâne Chauve** (`crique`) : plage de galets noirs, un énorme rocher en forme de crâne parfaitement chauve
+  (il brille au soleil). Dans la falaise, trois entrées de grottes : la Bouche de Gauche, la Bouche du Milieu, la Bouche
+  de Droite. Barbe-Grise, Paulette et Firmin sont là.
+- **Grotte du trésor** (`grotte`) : stalactites, une flaque de lumière, un coffre cerclé de fer avec une serrure à trois
+  molettes chiffrées (de 0 à 9, décorées de petites chopes).
+- **Taverne, finale** (`tavernFinale`) : la Sardine Borgne de jour, bondée. Mère Trognon au comptoir, Lucien endormi,
+  Bernard à la porte. La Baronne arrive avec Monsieur Cachet, deux gardes et Fendlair.
+
+### Objets
+
+| id | nom | où | usage |
+|----|-----|----|-------|
+| `boussole` | boussole de Barbe-Grise | dans sa barbe (Ouvrir ou Fouiller Barbe-Grise) | Donner à Paulette |
+| `biscuit` | biscuit de mer fossile | dans sa barbe | Inutile, gag (« Il date de l'ancien régime. ») |
+| `or` | sacoche de pièces de huit | coffre | Donner à la Mère Trognon (fin) |
+| `avis` | avis de recherche jauni | coffre | Tamponner, puis Donner à Cachet |
+| `ardoise` | ardoise (niveau 1) | inventaire | Donne le code du coffre ; preuve finale |
+| `tampon` | tampon « APPROUVÉ » (niveau 5) | inventaire | Utiliser avec l'avis de recherche |
+
+### Énigmes et solution
+
+1. **Les trois bouches.** Barbe-Grise ne se souvient plus de la bonne grotte (« Une seule est la bonne. Les deux autres,
+   mieux vaut pas. »). Parler à Paulette : elle désigne la Bouche de Gauche, sûre d'elle.
+   Entrer dans la Bouche de Gauche : Gaspard ressort couvert de crabes. Dans la Bouche de Droite : il ressort
+   poursuivi par une chauve-souris très vexée. (Pas de mort, juste des gags ; on peut revenir.)
+2. **La boussole.** Ouvrir (ou Prendre) la barbe de Barbe-Grise : `boussole` et `biscuit` (et Hubert, qu'on repose).
+   Regarder la boussole : « Elle indique le sud. Toujours. Quoi qu'on fasse. Elle est cassée. »
+   Donner la boussole à Paulette : elle la tient à l'envers, sa carte aussi, se tourne, et désigne la Bouche du Milieu.
+   > **Paulette** : Celle-là. J'en suis certaine.
+   > **Gaspard** : Une boussole fausse dans les mains de la pire cartographe du monde…
+   > **Barbe-Grise** : Deux erreurs dans le même sens, ça fait une vérité ! Allons-y !
+   La Bouche du Milieu n'est accessible qu'après cette scène.
+3. **Le coffre.** Dans la grotte, Ouvrir le coffre : trois molettes. Barbe-Grise : « J'ai choisi le code le plus facile
+   du monde. Le nombre de tournées que je dois à Trognon, écrit trois fois. Pour pas l'oublier. C'était… quatre ?
+   Douze ? » Utiliser (ou Donner) `ardoise` avec Barbe-Grise ou le coffre : « Trois tournées ! » Le code est 333.
+   (Les molettes se règlent par clics ; un mauvais code fait cracher au coffre un petit jet d'eau au visage de Gaspard.)
+4. **Le trésor.** Le coffre contient : une sacoche de pièces (`or`), le journal de bord de Barbe-Grise (tenu avec une
+   écriture d'une propreté maniaque, avec des tableaux et des annexes) et un avis de recherche jauni (`avis`) :
+   « RECHERCHÉE : Hortense la Fouine, mousse de Barbe-Grise. Piraterie sans licence. Récompense : 8 pièces de huit. »
+   Le portrait est celui d'une jeune pirate avec un monocle et une perruque en forme de classeur.
+   > **Gaspard** : Hortense… avec un monocle…
+   > **Barbe-Grise** : Ma petite Hortense ! Ma mousse ! Elle tenait mon journal de bord. Elle adorait remplir les
+   > colonnes. Un jour, je lui ai dit que la paperasse, c'était pas pour les pirates. Elle est partie en claquant la
+   > porte. Enfin, la trappe.
+   > **Gaspard** : Capitaine… je crois que je sais ce qu'elle est devenue.
+   Regarder l'ardoise maintenant : Gaspard remarque une ligne au dos. « Hortense (pirate) : 47 grogs. Jamais payés. »
+5. **Retour à la Sardine Borgne.** Utiliser le navire (sur la plage de la crique) : voyage, arrivée à la taverne.
+
+### La confrontation finale
+
+À l'entrée de Gaspard, Barbe-Grise et l'équipage, la Mère Trognon pleure de joie. Puis la porte s'ouvre : Bernard
+s'écarte devant la Baronne (elle porte le plus grand chapeau de l'archipel), suivie de Cachet, de deux gardes et de
+Fendlair.
+
+> **Baronne** : Barbe-Grise. Évadé. Lacrevette, complice. Usurpation de fonction de chef de service.
+> Gardes, arrêtez-les. Le dossier est complet.
+> **Barbe-Grise** : Hortense ? C'est toi ?
+> **Baronne** : *(le monocle tombe)* … Il n'y a pas d'Hortense ici. Il y a la Baronne Tampon-Duroc.
+
+La scène devient interactive. Les gardes avancent lentement (un pas toutes les deux répliques ; s'ils atteignent Gaspard,
+on recommence la scène depuis le début, rien n'est perdu).
+
+- Donner l'avis de recherche à la Baronne : « Document non tamponné. Non recevable. »
+  Elle le lui rend avec un sourire. Indice.
+- Donner l'avis à Fendlair : « Un portrait de la Baronne en pirate ? Mais elle est… superbe. » Pas de suite, mais
+  Fendlair hésite désormais à aider les gardes.
+- Parler à Cachet : « Je ne traite que les documents tamponnés, c'est le règlement. Le règlement, c'est elle qui l'a
+  écrit, d'ailleurs. »
+- **Solution** : Utiliser `tampon` avec `avis` → avis tamponné « APPROUVÉ ». Donner l'avis tamponné à Cachet :
+  > **Cachet** : Un document tamponné. Je suis obligé de le traiter. *(il lit)* Piraterie sans licence…
+  > **Cachet** : Il me faudrait une preuve de récidive, madame la Baronne. Pour que le dossier soit complet.
+- Donner l'`ardoise` à Cachet (ou à la Mère Trognon, qui la tend à Cachet) :
+  > **Mère Trognon** : Quarante-sept grogs. Bus dans cette taverne, en pirate, et jamais payés.
+  > **Cachet** : Dette de grog non déclarée, en récidive. *(Il sourit pour la première fois du jeu.)*
+  > Madame la Baronne… votre dossier est complet.
+
+### Dénouement
+
+> **Baronne** : *(elle s'effondre sur un tabouret)* Très bien. Oui. C'était moi. Hortense la Fouine.
+> **Baronne** : Tu m'avais dit que la paperasse, ce n'était pas pour les pirates. Alors j'ai fait de la paperasse
+> pour qu'il n'y ait plus de pirates. Voilà.
+> **Barbe-Grise** : Hortense… ton journal de bord était le plus beau des sept mers. Je l'ai gardé dix ans dans un
+> coffre. Avec mon trésor.
+> **Baronne** : … C'était ça, le Trésor des Trois Tournées ?
+> **Barbe-Grise** : Ça, et de quoi payer mes trois tournées. Je ne suis pas un monstre.
+> **Fendlair** : *(sortant un mouchoir)* C'est beau comme un alexandrin.
+> **Alexandrin** : C'est beau, mais ça n'en est pas un. Douze pieds, mon ami, pas un pied de moins.
+
+Dernière action du joueur : Donner `or` à la Mère Trognon.
+> **Mère Trognon** : Trois tournées. Plus quarante-sept grogs. *(Elle regarde la Baronne.)* Je les mets sur ta note,
+> ma petite. Tu as dix ans pour payer.
+> **Baronne** : C'est tout à fait raisonnable.
+> **Cachet** : Je vais devoir ouvrir un dossier.
+> **Mère Trognon** : Et toi, Lacrevette. Tu voulais être pirate ?
+> **Barbe-Grise** : Il a récupéré un navire, recruté un équipage, battu Fendlair, déjoué la Compagnie et retrouvé mon
+> trésor. Moi, j'appelle ça un capitaine.
+> *(Barbe-Grise pose son propre chapeau sur la tête de Gaspard. Bernard, à la porte, hoche la tête : « Joli chapeau. »)*
+> **Baronne** : Bon. Je suppose qu'il faut une licence. *(Elle sort un formulaire, puis le regarde, et le déchire.)*
+> **Baronne** : Non. Plus de licence. Hortense la Fouine décrète la piraterie… libre. Mais propre.
+> **Gaspard** : Capitaine Gaspard Lacrevette. Ça sonne bien, non ?
+> **Lucien** : *(se réveillant d'un coup)* À l'abordage ! … Ah. C'est la taverne. J'ai raté quelque chose ?
+> **Tous** : Non.
+> **Lucien** : Zzzz…
+
+Carte de fin : « FIN. Le capitaine Gaspard Lacrevette et l'équipage de la *Vieille Godasse* sillonnent désormais
+l'archipel des Bigorneaux. Firmin cuisine (sur la terre ferme), Paulette se perd (avec méthode), Octave ne dit rien
+(avec talent). Et à la Sardine Borgne, l'ardoise de la Mère Trognon n'a jamais été aussi bien tenue. Merci d'avoir joué ! »
+
+---
+
+## Récapitulatif pour l'implémentation
+
+**Salles** (20) : `dock`, `tavern` (niv. 1) ; `dockDay`, `capitainerie`, `marche`, `chantier` (niv. 2) ; `plage`,
+`theatre`, `phare` (niv. 3) ; `ponton`, `allee`, `pontlevis` (niv. 4) ; `hall`, `guichets`, `archives`, `bureauChef`,
+`cachot` (niv. 5) ; `crique`, `grotte`, `tavernFinale` (niv. 6). Les décors de `dockDay` et `tavernFinale` peuvent
+réutiliser ceux du niveau 1 avec un autre éclairage.
+
+**Objets transmis d'un niveau à l'autre** : `ardoise` (1 → 6), `titre` (1 → 2), `epee` (3 → 4), `carnet` (3 → 4),
+`perroquet` (3 → 5), `tampon` (5 → 6). Les autres objets peuvent être retirés de l'inventaire à la fin de chaque niveau.
+
+**Personnages récurrents** : Gaspard (tous), Mère Trognon (1, 6), Lucien (1, 6), Bernard (1, 6), Cachet (2, 5, 6),
+Fendlair (4, 5, 6), Barbe-Grise (5, 6), Baronne (5, 6), équipage (2 à 6), Alexandrin (3 à 6).
+
+**Le duel** est la seule mécanique nouvelle pour le moteur : un mode d'écran sans barre de verbes, une jauge de position,
+deux choix successifs (garde, puis riposte), et les drapeaux `rime1` à `rime8`. Il sert trois fois : tutoriel (niv. 3),
+gardes (niv. 4), Fendlair (niv. 4).

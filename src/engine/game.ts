@@ -4,6 +4,7 @@ import { font, LINE_HEIGHT } from './font';
 import { clampToPoly, pointInPoly, type Pt } from './geom';
 import { paintCanvas } from './sprite';
 import type { Actor } from './actor';
+import { audio, type Sfx } from './audio';
 import {
   VERB_GRID, VERB_LABELS,
   type Facing, type Handler, type Hotspot, type Interactive, type Item, type Room, type Verb,
@@ -86,6 +87,15 @@ export class Game {
   private choice: { options: string[]; resolve: (i: number) => void } | null = null;
   private card: { lines: string[]; resolve: () => void } | null = null;
   private iconCache = new Map<string, HTMLCanvasElement>();
+  private bgCache = new Map<string, HTMLCanvasElement>();
+  /** Black overlay over the room, 0..1, animated towards fadeTarget. */
+  private fade = 1;
+  private fadeTarget = 1;
+  private fadeDone: (() => void) | null = null;
+  /** Called whenever the game reaches a stable state worth saving. */
+  /** True while the title card is shown. */
+  onTitle = false;
+  onSave?: (state: GameState, hero: { x: number; y: number }) => void;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -100,7 +110,9 @@ export class Game {
     this.state = initial;
     addEventListener('keydown', (e) => {
       if (e.key === '.' || e.key === 'Escape') this.skipSpeech();
+      if (e.key === 'm' || e.key === 'M') audio.toggleMute();
     });
+    canvas.addEventListener('pointerdown', () => audio.unlock());
   }
 
   // ---------------------------------------------------------------- scripting API
@@ -108,8 +120,11 @@ export class Game {
   get flags() { return this.state.flags; }
   has(item: string): boolean { return this.state.inventory.includes(item); }
 
+  sfx(name: Sfx): void { audio.sfx(name); }
+
   addItem(item: string): void {
     if (!this.has(item)) this.state.inventory.push(item);
+    audio.sfx(item === 'coin' ? 'coin' : 'pickup');
     // Keep the new item visible.
     this.invScroll = Math.max(0, Math.ceil(this.state.inventory.length / INV_COLS) - 2);
   }
@@ -128,10 +143,20 @@ export class Game {
   /** The hero says a line. */
   say(text: string): Promise<void> { return this.hero.say(text); }
 
+  private fadeTo(target: number): Promise<void> {
+    this.fadeTarget = target;
+    return new Promise((r) => (this.fadeDone = r));
+  }
+
   async enterRoom(id: string, at?: Pt, facing?: Facing): Promise<void> {
+    this.busy++;
+    if (this.room) await this.fadeTo(1);
     this.room = this.rooms[id];
     this.state.room = id;
-    this.background = this.room.paint();
+    let bg = this.bgCache.get(id);
+    if (!bg) this.bgCache.set(id, (bg = this.room.paint()));
+    this.background = bg;
+    audio.play(this.room.music);
     if (at) {
       this.hero.stop();
       this.hero.x = at.x;
@@ -139,13 +164,32 @@ export class Game {
     }
     if (facing) this.hero.facing = facing;
     this.hover = null;
+    await this.fadeTo(0);
+    this.busy--;
     if (this.room.enter) await this.cutscene(this.room.enter);
+    this.save();
+  }
+
+  /** Paint the other rooms' backgrounds in idle time so doors open instantly. */
+  prewarm(): void {
+    const todo = Object.keys(this.rooms).filter((id) => !this.bgCache.has(id));
+    const next = () => {
+      const id = todo.shift();
+      if (!id) return;
+      if (!this.bgCache.has(id)) this.bgCache.set(id, this.rooms[id].paint());
+      setTimeout(next, 50);
+    };
+    setTimeout(next, 500);
+  }
+
+  private save(): void {
+    if (this.busy === 0) this.onSave?.(this.state, { x: Math.round(this.hero.x), y: Math.round(this.hero.y) });
   }
 
   /** Run a script with player input locked (clicks only skip speech). */
   async cutscene(fn: Handler): Promise<void> {
     this.busy++;
-    try { await fn(this); } finally { this.busy--; }
+    try { await fn(this); } finally { this.busy--; this.save(); }
   }
 
   /** Show dialogue options in place of the verbs; the hero says the chosen line. */
@@ -165,10 +209,14 @@ export class Game {
 
   update(dt: number): void {
     this.time += dt;
+    if (this.fade !== this.fadeTarget) {
+      this.fade += Math.sign(this.fadeTarget - this.fade) * Math.min(Math.abs(this.fadeTarget - this.fade), dt / 0.35);
+      if (this.fade === this.fadeTarget) { const r = this.fadeDone; this.fadeDone = null; r?.(); }
+    } else if (this.fadeDone) { const r = this.fadeDone; this.fadeDone = null; r(); }
     this.updateHover();
     for (const c of this.pointer.clicks) this.click(c.x, c.y, c.button === 2);
     this.pointer.clicks.length = 0;
-    for (const a of this.allActors()) a.update(dt, this.scaleAt(a.y));
+    if (this.room) for (const a of this.allActors()) a.update(dt, this.scaleAt(a.y));
   }
 
   private allActors(): Actor[] {
@@ -197,7 +245,7 @@ export class Game {
     const { x, y, inside } = this.pointer;
     this.hover = null;
     this.uiHover = null;
-    if (!inside) return;
+    if (!inside || !this.room) return;
     if (y < ROOM_H) {
       if (this.choice) return;
       const hs = this.visibleHotspots();
@@ -260,6 +308,7 @@ export class Game {
     const ui = this.uiHover;
 
     if (ui?.kind === 'verb') {
+      audio.sfx('blip');
       this.verb = ui.verb;
       this.pending = null;
       return;
@@ -338,21 +387,38 @@ export class Game {
 
   render(): void {
     const g = this.g;
+    if (!this.room) {
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, WIDTH, HEIGHT);
+      if (this.card) this.drawCard();
+      this.drawCursor();
+      return;
+    }
     g.drawImage(this.background, 0, 0);
     this.room.drawBack?.(g, this);
     for (const h of this.room.hotspots) if (h.draw && (!h.visible || h.visible(this))) h.draw(g, this);
     const actors = this.allActors().sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw(g, this.scaleAt(a.y), this.room.lightAt?.(a.x, a.y));
     this.room.drawFront?.(g, this);
+    if (this.fade > 0) {
+      g.globalAlpha = this.fade;
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, WIDTH, ROOM_H);
+      g.globalAlpha = 1;
+    }
     for (const a of actors) if (a.speech) this.drawSpeech(a);
     this.drawUi();
-    if (this.card) {
-      g.fillStyle = '#000';
-      g.fillRect(0, 0, WIDTH, HEIGHT);
-      const top = HEIGHT / 2 - (this.card.lines.length * 12) / 2;
-      this.card.lines.forEach((l, i) => font.draw(g, l, WIDTH / 2, top + i * 12, i === 0 ? '#f7e26b' : '#ffffff', { align: 'center' }));
-    }
+    if (this.card) this.drawCard();
     this.drawCursor();
+  }
+
+  private drawCard(): void {
+    const g = this.g;
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, WIDTH, HEIGHT);
+    const lines = this.card!.lines;
+    const top = HEIGHT / 2 - (lines.length * 12) / 2;
+    lines.forEach((l, i) => font.draw(g, l, WIDTH / 2, top + i * 12, i === 0 ? '#f7e26b' : i === lines.length - 1 ? '#8a8aa0' : '#ffffff', { align: 'center' }));
   }
 
   private drawSpeech(a: Actor): void {

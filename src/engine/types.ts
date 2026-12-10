@@ -1,6 +1,7 @@
 import type { Pt, Poly } from './geom';
 import type { Game } from './game';
 import type { Actor } from './actor';
+import type { Track } from './audio';
 
 export type Verb = 'give' | 'open' | 'close' | 'pickup' | 'look' | 'talk' | 'use' | 'push' | 'pull';
 export type Facing = 'left' | 'right' | 'up' | 'down';
@@ -65,4 +66,5 @@ export interface Room {
   /** Colour of the light falling on an actor standing at (x, y), 0..1 per channel. */
   lightAt?: (x: number, y: number) => [number, number, number];
   enter?: Handler;
+  music?: Track;
 }

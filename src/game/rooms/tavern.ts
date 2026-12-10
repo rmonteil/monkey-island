@@ -2,6 +2,7 @@ import type { Room } from '../../engine/types';
 import type { Game } from '../../engine/game';
 import { paintTavernLit, FIRE } from '../art/tavern-lit';
 import { createBarkeep } from '../npcs';
+import { TAVERN } from '../music';
 
 /** Inside the Sardine Borgne: fireplace, a sleeping pirate, the counter. */
 
@@ -118,6 +119,7 @@ async function talkToMother(game: Game): Promise<void> {
 
 export const tavern: Room = {
   id: 'tavern',
+  music: TAVERN,
   paint,
   drawBack,
   walkable: [
@@ -135,10 +137,10 @@ export const tavern: Room = {
     {
       id: 'exit', name: 'porte', area: { x: 6, y: 52, w: 32, h: 56 },
       walkTo: { x: 24, y: 120 }, face: 'left', defaultVerb: 'open',
-      onWalk: (g) => g.enterRoom('dock', { x: 56, y: 120 }, 'down'),
+      onWalk: (g) => { g.sfx('door'); return g.enterRoom('dock', { x: 56, y: 120 }, 'down'); },
       verbs: {
         look: (g) => g.say('La sortie. Vers le quai et la mouette.'),
-        open: (g) => g.enterRoom('dock', { x: 56, y: 120 }, 'down'),
+        open: (g) => { g.sfx('door'); return g.enterRoom('dock', { x: 56, y: 120 }, 'down'); },
       },
     },
     {

@@ -6,7 +6,7 @@ import { paintCanvas } from './sprite';
 import type { Actor } from './actor';
 import {
   VERB_GRID, VERB_LABELS,
-  type Handler, type Hotspot, type Interactive, type Item, type Room, type Verb,
+  type Facing, type Handler, type Hotspot, type Interactive, type Item, type Room, type Verb,
 } from './types';
 
 export const ROOM_H = 144;
@@ -84,6 +84,7 @@ export class Game {
   private busy = 0;
   private actionToken = 0;
   private choice: { options: string[]; resolve: (i: number) => void } | null = null;
+  private card: { lines: string[]; resolve: () => void } | null = null;
   private iconCache = new Map<string, HTMLCanvasElement>();
 
   constructor(
@@ -118,10 +119,16 @@ export class Game {
     this.invScroll = Math.min(this.invScroll, Math.max(0, Math.ceil(this.state.inventory.length / INV_COLS) - 2));
   }
 
+  /** True when the player has control and the hero stands still. */
+  get idle(): boolean { return this.busy === 0 && !this.hero.walking && !this.card; }
+
+  /** Pause a script for a while. */
+  wait(ms: number): Promise<void> { return new Promise((r) => setTimeout(r, ms)); }
+
   /** The hero says a line. */
   say(text: string): Promise<void> { return this.hero.say(text); }
 
-  async enterRoom(id: string, at?: Pt): Promise<void> {
+  async enterRoom(id: string, at?: Pt, facing?: Facing): Promise<void> {
     this.room = this.rooms[id];
     this.state.room = id;
     this.background = this.room.paint();
@@ -130,6 +137,7 @@ export class Game {
       this.hero.x = at.x;
       this.hero.y = at.y;
     }
+    if (facing) this.hero.facing = facing;
     this.hover = null;
     if (this.room.enter) await this.cutscene(this.room.enter);
   }
@@ -146,6 +154,11 @@ export class Game {
     this.choice = null;
     await this.say(options[index]);
     return index;
+  }
+
+  /** Full-screen text card (chapter titles, endings), dismissed by a click. */
+  showCard(lines: string[]): Promise<void> {
+    return new Promise((resolve) => (this.card = { lines, resolve }));
   }
 
   // ---------------------------------------------------------------- loop
@@ -228,6 +241,12 @@ export class Game {
   }
 
   private click(x: number, y: number, right: boolean): void {
+    if (this.card) {
+      const r = this.card.resolve;
+      this.card = null;
+      r();
+      return;
+    }
     if (this.busy > 0 && !this.choice) {
       this.skipSpeech();
       return;
@@ -255,7 +274,7 @@ export class Game {
       const verb = right ? hover.obj.defaultVerb ?? 'look' : this.verb;
       if (!right && verb === null) {
         // Walk mode: walk to hotspots, ignore items.
-        if (hover.kind === 'hotspot') this.walkToHotspot(hover.obj, ++this.actionToken);
+        if (hover.kind === 'hotspot') void this.walkThenExit(hover.obj);
         return;
       }
       if (!verb) return;
@@ -281,6 +300,11 @@ export class Game {
       ++this.actionToken;
       void this.hero.walkTo({ x, y }, this.room.walkable);
     }
+  }
+
+  private async walkThenExit(h: Hotspot): Promise<void> {
+    const arrived = await this.walkToHotspot(h, ++this.actionToken);
+    if (arrived && h.onWalk) await this.cutscene(h.onWalk);
   }
 
   private async walkToHotspot(h: Hotspot, token: number): Promise<boolean> {
@@ -322,6 +346,12 @@ export class Game {
     this.room.drawFront?.(g, this);
     for (const a of actors) if (a.speech) this.drawSpeech(a);
     this.drawUi();
+    if (this.card) {
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, WIDTH, HEIGHT);
+      const top = HEIGHT / 2 - (this.card.lines.length * 12) / 2;
+      this.card.lines.forEach((l, i) => font.draw(g, l, WIDTH / 2, top + i * 12, i === 0 ? '#f7e26b' : '#ffffff', { align: 'center' }));
+    }
     this.drawCursor();
   }
 

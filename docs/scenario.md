@@ -370,4 +370,184 @@ Carte : « Fin du niveau 3. La *Vieille Godasse* met le cap sur l'Île Tamponné
 
 ---
 
-*La suite (niveaux 4 à 6) est ajoutée au fur et à mesure.*
+## Niveau 4 : Le Duel du Pont-Levis
+
+*L'Île Tamponnée, domaine de la Baronne. Une île plate, peignée, aux palmiers taillés au carré. Fort-Paperasse se dresse
+au fond, entouré de douves. Le seul accès est un long pont-levis, gardé par le Chevalier Valère de Fendlair. Objectif :
+s'entraîner contre les gardes, puis vaincre le Chevalier.*
+
+### Lieux
+
+- **Ponton** (`ponton`) : la *Vieille Godasse* amarrée à un ponton impeccable. Un panneau « Accostage réservé aux navires
+  agréés. Les autres : accostage toléré, mais mal vu. » Une guérite de douane avec deux gardes de la Compagnie.
+  L'équipage reste à bord (répliques d'ambiance). Chemin vers l'allée.
+- **Allée des Palmiers Carrés** (`allee`) : allée bordée de palmiers taillés en cubes, un jardinier qui mesure l'herbe
+  à la règle, un banc « réservé aux personnes assises ». C'est là qu'on croise les gardes pour s'entraîner.
+- **Pont-levis** (`pontlevis`) : long pont de bois au-dessus des douves (où nagent des carpes très bien nourries).
+  Le Chevalier de Fendlair se tient au milieu, rose aux dents. La porte du fort, au bout, est fermée. **C'est le décor
+  du duel** : le pont est découpé en cases (voir plus bas), et le perdant finit dans les douves.
+
+### Personnages du niveau
+
+- **Le Chevalier Valère de Fendlair**. Texte violet.
+- **Les gardes de la Compagnie** (`garde1`, `garde2`, `garde3`) : Anatole, Barnabé et Célestin. Uniformes bleus trop
+  grands, casques en forme d'encrier. Ils s'entraînent à la Botte Rimée sans grand talent, et sont ravis d'avoir un
+  adversaire. Même sprite, couleur de plumet différente.
+- **Le jardinier** (`jardinier`), figurant comique.
+
+### Le système de duel : la Botte Rimée
+
+C'est la mécanique centrale du jeu. Elle est originale : ce n'est pas un échange d'insultes à apprendre par cœur, c'est
+une **double parade** : une parade *du corps* (où va le coup) et une parade *du verbe* (une riposte qui rime).
+
+**La scène.** Les deux bretteurs se font face sur le pont, vue de côté. Le pont est une piste de cases : Gaspard à
+gauche, l'adversaire à droite, la douve en dessous. On affiche une petite jauge de position en haut de l'écran
+(par exemple 5 pastilles, la position courante en surbrillance). La barre de verbes et l'inventaire sont masqués pendant
+le duel ; seuls les choix de dialogue apparaissent en bas.
+
+**Un échange.**
+1. L'adversaire prend une pose (sprite : lame haute, au milieu ou basse) et lance une **attaque** : un vers qui dit où
+   il frappe (tête, ventre/cœur, jambes) et qui finit sur une rime.
+2. Le joueur choisit la **garde** parmi trois : « Garde haute », « Garde au milieu », « Garde basse ».
+   La bonne garde correspond à la cible nommée dans l'attaque (tête, front, chapeau → haute ; ventre, cœur, nombril,
+   panse → milieu ; jambes, genoux, chevilles, orteils → basse).
+3. Le joueur choisit la **riposte** parmi toutes celles qu'il connaît (liste de choix), plus une réplique de
+   secours toujours présente : « Euh… ta mère ! » (toujours fausse, mais drôle : l'adversaire soupire « Ça ne rime avec
+   rien, et c'est vulgaire. »). La bonne riposte est celle qui **rime** avec l'attaque.
+4. Résultat :
+   - garde juste **et** riposte juste : *touche !* Gaspard avance d'une case, l'adversaire recule. Bruitage de lame,
+     l'adversaire encaisse (« Touché… et joliment rimé. »).
+   - riposte juste mais garde fausse : *parade*. Les lames se croisent, personne ne bouge. (« Belle rime, mauvaise garde ! »)
+   - riposte fausse (quelle que soit la garde) : Gaspard recule d'une case. Si c'est une riposte qu'il ne connaissait
+     pas encore, l'adversaire se moque en lui donnant la bonne : « Ha ! Il fallait répondre : … » et **elle est ajoutée
+     au carnet**. C'est ainsi qu'on apprend R6, R7 et R8 contre les gardes.
+5. Victoire : l'adversaire atteint le bord de la piste (il tombe dans la douve, *plouf*). Défaite : Gaspard atteint son
+   bord à lui. Pas de game over : Gaspard ressort de l'eau en crachant une carpe, et peut recommencer aussitôt ; tout ce
+   qui a été appris est conservé.
+
+**Tailles de piste.** Tutoriel avec Alexandrin (niveau 3) : 3 cases, Gaspard au centre, il faut 1 touche nette de plus
+que de reculs. Gardes : 5 cases, départ au centre, 2 touches d'avance pour gagner. Fendlair : 7 cases, départ au centre :
+il faut le repousser de 2 cases, après quoi il est au bord et lance sa botte secrète, qui décide de la fin.
+
+**Ordre des attaques.** Chaque adversaire pioche ses attaques dans sa liste sans répétition, et remélange quand la
+liste est épuisée.
+
+### Les huit ripostes
+
+| id | rime | riposte | où l'apprendre |
+|----|------|---------|----------------|
+| R1 | -ar | « Dommage que ta lame arrive toujours en retard. » | trou du souffleur (niveau 3) |
+| R2 | -on | « Tu as la fougue d'un lion… mais d'un lion en carton. » | page de Firmin (niveau 3) |
+| R3 | -o | « Cause toujours : tu feras moins de bruit sous l'eau. » | plaque de la statue (niveau 3) |
+| R4 | -ise | « Ta menace est molle comme une vieille cerise. » | Gertrude (niveau 3) |
+| R5 | -ure | « Même un perroquet aurait meilleure allure. » | Alexandrin (niveau 3) |
+| R6 | -ette | « Range donc ta lame : on dirait une fourchette. » | les gardes (niveau 4) |
+| R7 | -oir | « Tu ferais mieux de croiser le fer avec ton miroir. » | les gardes (niveau 4) |
+| R8 | -é | « Une idée t'a traversé ? Elle doit se sentir bien isolée. » | les gardes (niveau 4) |
+
+### Les attaques des gardes (entraînement)
+
+Les trois gardes partagent cette liste. Ils sont dans l'allée ; Parler à un garde → « Un petit duel, pour se dégourdir ? »
+Gaspard peut les affronter autant de fois qu'il veut. Il faut avoir battu au moins un garde **et** connaître les
+8 ripostes pour que le Chevalier accepte le duel (sinon : « Reviens quand tu sauras rimer en huit couleurs. »).
+
+| attaque | garde | riposte |
+|---------|-------|---------|
+| « Je vise ta tête, et je frappe sans crier gare ! » | haute | R1 |
+| « Je t'embroche le ventre comme un vulgaire poisson ! » | milieu | R2 |
+| « Je vais te plier les genoux comme un roseau ! » | basse | R3 |
+| « Sur ta tête, ma lame tombera par surprise ! » | haute | R4 |
+| « Je vais t'ouvrir le cœur, une belle ouverture ! » | milieu | R5 |
+| « Je fauche tes chevilles comme on fauche une herbette ! » | basse | R6 |
+| « Je frôle ton front si vite que tu ne peux pas le voir ! » | haute | R7 |
+| « Je vise ta panse, bien ronde et bien gavée ! » | milieu | R8 |
+
+Répliques des gardes quand ils perdent : « Aïe ! Ma carrière ! », « Je préviens mon chef de bureau ! »,
+« Je l'ai bien cherché, celle-là. Plouf. » (ils tombent dans un tonneau d'eau de pluie, pas dans la douve : ils sont
+dans l'allée).
+
+### Les attaques du Chevalier de Fendlair
+
+Toutes nouvelles : le joueur ne les a jamais entendues. Mais chacune rime avec exactement une riposte connue, et dit où
+elle frappe. C'est là que le joueur doit *comprendre* le système au lieu de réciter.
+
+| attaque | garde | riposte |
+|---------|-------|---------|
+| « À ta tête je destine un coup digne d'un César ! » | haute | R1 |
+| « Mon estoc dans ton cœur jouera du violon ! » | milieu | R2 |
+| « Tes jambes vont danser la gigue du matelot ! » | basse | R3 |
+| « Ma lame sur ton front gravera ma devise ! » | haute | R4 |
+| « Je percerai ton cœur d'une pointe fine et pure ! » | milieu | R5 |
+| « Tes genoux plieront devant ma silhouette ! » | basse | R6 |
+| « Ma lame vers ton front vole comme un espoir ! » | haute | R7 |
+| « En ta panse j'entrerai, d'une pointe ciselée ! » | milieu | R8 |
+
+Répliques de Fendlair quand il encaisse : « Touché… et joliment rimé. », « Ah ! Une rime riche ! J'en ai le frisson. »,
+« Ma moustache en tremble. » Quand Gaspard se trompe de rime : « Une rime pauvre ! Quelle douleur ! » ; de garde :
+« Belle rime, mauvaise garde ! ».
+
+### La botte secrète : « quatorze »
+
+Quand Fendlair est à une case du bord (il a encaissé assez de touches), il jette sa rose et annonce :
+
+> **Fendlair** : Assez joué. Voici ma botte secrète, que nul n'a jamais parée. La botte numéro quatorze !
+> **Fendlair** : Car rien, sous le soleil, ne rime avec « quatorze » !
+
+Le choix de garde est sauté. Le joueur voit ses huit ripostes, « Euh… ta mère ! », et une option nouvelle :
+**« (Faire signe à Octave) »**. Toute riposte parlée échoue (« Rien ne rime avec quatorze, malheureux ! ») et fait
+reculer Gaspard d'une case ; Fendlair relance la botte au tour suivant.
+
+Avec « (Faire signe à Octave) » :
+> *(Octave bondit du navire, court sur le pont-levis et se place entre eux. Il mime une riposte magnifique : il dégaine
+> une épée invisible, salue, pare, se fend, et remet l'épée invisible au fourreau. Pas un mot.)*
+> **Fendlair** : … Une riposte muette ?
+> **Fendlair** : Sans un mot… elle ne peut pas mal rimer. Elle rime avec tout. Elle rime avec quatorze.
+> **Fendlair** : C'est… c'est la plus belle chose que j'aie jamais vue.
+> *(Il applaudit, recule d'un pas pour mieux admirer, et tombe dans la douve. Plouf.)*
+> **Gaspard** : Merci, Octave.
+> **Octave** : *(il s'incline)*
+
+Indice pour le joueur qui bloque : dès la première annonce de la botte, Alexandrin chuchote :
+« Contre ce qui ne rime, il n'est qu'une parade : se taire avec art. Demande au camarade. »
+
+### Avant le duel
+
+1. Au ponton, les gardes de la guérite laissent passer Gaspard sans difficulté (« Pas de licence ? Allez voir le
+   Chevalier, il s'occupe des cas particuliers. Plouf, généralement. »).
+2. Dans l'allée, Parler au jardinier : il explique que le Chevalier ne se bat qu'en vers et que les gardes s'entraînent
+   contre lui chaque matin, « pour la forme ». Indice : « Il dit toujours où il va frapper. C'est une question
+   d'élégance. »
+3. Affronter les gardes jusqu'à connaître R6, R7, R8 (les apprendre en se trompant est normal et attendu).
+4. Au pont-levis, Parler à Fendlair.
+
+### Dialogues clés
+
+Première rencontre avec Fendlair :
+> **Fendlair** : *(il retire sa rose)* Halte, voyageur. Nul ne franchit ce pont sans croiser le fer avec moi.
+> **Gaspard** : Je m'appelle Gaspard Lacrevette, et je viens libérer le capitaine Barbe-Grise.
+> **Fendlair** : Lacrevette ? Charmant. On dirait un nom d'entrée froide.
+> **Fendlair** : Sache que je ne me bats qu'en vers. Une riposte qui ne rime pas est une insulte à l'art,
+> et je ne réponds pas aux insultes. Je les fais tomber dans la douve.
+> **Gaspard** : Ça tombe bien, j'ai un carnet.
+
+Choix de dialogue avec Fendlair :
+- « En garde ! » → lance le duel (ou le refus s'il manque des ripostes / un garde battu).
+- « Pourquoi vous travaillez pour la Baronne ? » → « Elle me paie en sonnets. Enfin, elle me paie, et j'écris
+  des sonnets avec. »
+- « Elle est jolie, votre rose. » → « Elle est en papier. La Baronne interdit les fleurs non déclarées. »
+- « Je reviendrai. » → « Je ne bougerai pas. C'est mon pont. »
+
+Après la victoire, Fendlair sort de la douve, trempé, une carpe sur la tête :
+> **Fendlair** : Je suis vaincu, et par un mime. C'est la défaite la plus élégante de ma carrière.
+> **Fendlair** : Tiens, prends ceci. *(Il donne `cleFort`, la clé de la porte du fort.)* La Baronne m'a confié la
+> porte. Elle ne m'a jamais dit de ne pas la donner. Ce n'était pas dans le formulaire.
+> **Fendlair** : Mais prends garde : à l'intérieur, ce n'est pas l'épée qui te menace. C'est le guichet.
+
+Objet obtenu : `cleFort` (clé du fort). Utiliser `cleFort` avec la porte du fort : fin du niveau.
+
+Carte : « Fin du niveau 4. La porte de Fort-Paperasse s'ouvre en grinçant sur un couloir sans fin, plein de gens qui
+attendent. »
+
+---
+
+*La suite (niveaux 5 et 6) est ajoutée au fur et à mesure.*

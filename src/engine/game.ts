@@ -182,7 +182,7 @@ export class Game {
   /** The hero says a line. */
   say(text: string): Promise<void> { return this.hero.say(text); }
 
-  private fadeTo(target: number): Promise<void> {
+  fadeTo(target: number): Promise<void> {
     this.fadeTarget = target;
     return new Promise((r) => (this.fadeDone = r));
   }

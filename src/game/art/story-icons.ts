@@ -158,6 +158,41 @@ export const STORY_ICONS = {
     p.rect(10, 15, 12, 2, SCARLET, 0.5);
   }),
 
+  /** Barbe-Grise's compass, which always points south. */
+  boussole: draw((p) => {
+    p.ellipse(16, 10, 7, 7, P.gold, (x, y) => clamp01(0.7 - (x - 16) * 0.04 - (y - 10) * 0.04));
+    p.ellipse(16, 10, 5, 5, PAPER, 0.85);
+    p.line(16, 10, 16, 15, SCARLET, 2); p.line(16, 10, 16, 6, STEELR, 1);
+    p.rect(15, 1, 3, 2, P.gold, 0.6);
+  }),
+  /** A fossil ship's biscuit. */
+  biscuit: draw((p) => {
+    p.ellipse(16, 10, 8, 6, PAPER, (x, y) => clamp01(0.45 + (16 - x) * 0.03 - (y - 10) * 0.03 + (noise(x / 2, y / 2, 30) - 0.5) * 0.3));
+    for (const [x, y] of [[13, 8], [18, 9], [15, 12], [20, 12]]) p.set(x, y, WOOD, 1);
+  }),
+  /** A satchel of pieces of eight. */
+  or: draw((p) => {
+    p.ellipse(16, 12, 9, 6, WOOD, (x, y) => clamp01(0.55 + (16 - x) * 0.03 - (y - 12) * 0.04));
+    p.rect(12, 4, 8, 3, WOOD, 0.3);
+    for (const [x, y] of [[11, 6], [15, 5], [19, 6], [17, 3]]) p.ellipse(x, y, 2, 1.5, YELLOW, 3);
+  }),
+  /** Yellowed wanted poster: Hortense la Fouine. */
+  avis: draw((p) => {
+    p.rect(8, 1, 16, 17, PAPER, (x, y) => clamp01(0.55 + (noise(x / 3, y / 3, 31) - 0.5) * 0.35));
+    p.ellipse(16, 8, 3, 3.5, PAPER, 1);
+    p.rect(13, 2, 6, 4, P.white, 1);
+    p.set(17, 8, STEELR, 3);
+    p.line(10, 14, 22, 14, INK, 1);
+  }),
+  /** The same poster, stamped APPROUVÉ. */
+  avisTampon: draw((p) => {
+    p.rect(8, 1, 16, 17, PAPER, (x, y) => clamp01(0.55 + (noise(x / 3, y / 3, 31) - 0.5) * 0.35));
+    p.ellipse(16, 8, 3, 3.5, PAPER, 1);
+    p.rect(13, 2, 6, 4, P.white, 1);
+    p.line(10, 14, 22, 14, INK, 1);
+    p.line(7, 15, 25, 9, SCARLET, 2); p.line(7, 16, 25, 10, SCARLET, 3);
+  }),
+
   /** Mère Trognon's slate of debts, chalk tally marks. */
   ardoise: draw((p) => {
     p.rect(5, 2, 22, 15, WOOD, (x, y) => clamp01(0.55 + (16 - x) * 0.01 - (y - 2) * 0.02 + (noise(x / 3, y, 4) - 0.5) * 0.3));

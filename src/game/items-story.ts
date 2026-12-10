@@ -125,6 +125,30 @@ export const STORY_ITEMS: Record<string, Item> = {
       look: (g) => g.say('Le tampon « APPROUVÉ » du chef de service. Je le garde. On ne sait jamais ce qu\'on aura à approuver.'),
       use: (g) => g.say("Approuver quoi ? Il me faut un document."),
     },
+    useWith: { avis: stampWanted },
+  },
+  boussole: {
+    id: 'boussole', name: 'boussole', icon: STORY_ICONS.boussole,
+    verbs: { look: (g) => g.say('Elle indique le sud. Toujours. Quoi qu\'on fasse. Elle est cassée.') },
+  },
+  biscuit: {
+    id: 'biscuit', name: 'biscuit de mer', icon: STORY_ICONS.biscuit,
+    verbs: {
+      look: (g) => g.say("Un biscuit de mer fossile. Il date de l'ancien régime."),
+      use: (g) => g.say("Le manger ? J'ai encore toutes mes dents. J'aimerais les garder."),
+    },
+  },
+  or: {
+    id: 'or', name: 'sacoche de pièces de huit', icon: STORY_ICONS.or,
+    verbs: { look: (g) => g.say('Une sacoche pleine de pièces de huit. De quoi payer trois tournées. Et quarante-sept grogs, peut-être.') },
+  },
+  avis: {
+    id: 'avis', name: 'avis de recherche', icon: STORY_ICONS.avis,
+    verbs: { look: (g) => g.say("« RECHERCHÉE : Hortense la Fouine, mousse de Barbe-Grise. Piraterie sans licence. » Un monocle, une perruque en classeur...") },
+  },
+  avisTampon: {
+    id: 'avisTampon', name: 'avis de recherche tamponné', icon: STORY_ICONS.avisTampon,
+    verbs: { look: (g) => g.say('L\'avis de recherche d\'Hortense la Fouine. « APPROUVÉ ». Maintenant, c\'est un document officiel.') },
   },
 
   cleFort: {
@@ -136,4 +160,11 @@ export const STORY_ITEMS: Record<string, Item> = {
 async function stampWithTampon(g: Game): Promise<void> {
   if (g.room.id !== 'guichets') return g.say("Un L-12 se tamponne devant Madame Agrafe, au guichet A. Sinon, ça ne compte pas.");
   await stampL12(g);
+}
+
+async function stampWanted(g: Game): Promise<void> {
+  g.removeItem('avis');
+  g.sfx('clang');
+  g.addItem('avisTampon');
+  await g.say('« APPROUVÉ ». Un avis de recherche tamponné. Ce n\'est plus un vieux papier : c\'est un document officiel.');
 }

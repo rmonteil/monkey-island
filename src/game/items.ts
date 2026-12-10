@@ -4,7 +4,10 @@ import { ICONS } from './art/icons';
 import { STORY_ICONS } from './art/story-icons';
 import { lucienWakes } from './rooms/tavern';
 
+import { STORY_ITEMS } from './items-story';
+
 export const ITEMS: Record<string, Item> = {
+  ...STORY_ITEMS,
   rope: {
     id: 'rope',
     name: 'corde',

@@ -26,10 +26,16 @@ const woodAt = (x: number, y: number, seed: number, base = C.wood): RGB => {
   return mix(mix(base, C.woodDark, clamp01(dark + knot)), C.woodPale, clamp01((noise(x / 9, y + seed, seed + 2) - 0.6) * 1.5));
 };
 
-export function paintDockNight(): HTMLCanvasElement {
+/** Same harbour by day (chapter 2): sunlight, blue sky, lamps out. */
+export const paintDockDay = () => paintDockNight(true);
+
+export function paintDockNight(day = false): HTMLCanvasElement {
   const p = new LitCanvas(W, H);
-  p.ambient = [0.12, 0.15, 0.33];
-  p.lights = [
+  p.ambient = day ? [0.5, 0.52, 0.6] : [0.12, 0.15, 0.33];
+  p.lights = day ? [
+    { dir: [-0.45, -0.55, 0.7], z: 0, color: [1.15, 1.02, 0.82] },
+    { dir: [0.5, 0.2, 0.84], z: 0, color: [0.12, 0.16, 0.24] },
+  ] : [
     { dir: [0.35, -0.5, 0.8], z: 0, color: [0.36, 0.43, 0.72] },
     // Warm pools cast on the planks by the window and the post lantern.
     { x: 97, y: 120, z: 24, color: [1.6, 0.85, 0.35], radius: 70 },
@@ -43,7 +49,7 @@ export function paintDockNight(): HTMLCanvasElement {
 
   // ---------------------------------------------------------------- sky
   const skyTop = rgb('#04051a'), skyMid = rgb('#101a4a'), skyLow = rgb('#24366e');
-  p.rect(0, 0, W, HORIZON, {
+  if (day) paintDaySky(p); else p.rect(0, 0, W, HORIZON, {
     unlit: true,
     albedo: (x, y) => {
       const t = y / HORIZON;
@@ -54,7 +60,7 @@ export function paintDockNight(): HTMLCanvasElement {
   });
   // Wispy clouds, silver-rimmed near the moon.
   const cl = (x: number, y: number) => fbm(x / 50, y / 5, 8) - Math.abs(y - 30) / 70;
-  p.fill(0, 6, W, HORIZON - 8, (x, y) => cl(x, y) > 0.5, {
+  if (!day) p.fill(0, 6, W, HORIZON - 8, (x, y) => cl(x, y) > 0.5, {
     unlit: true,
     albedo: (x, y) => {
       const rim = cl(x, y - 1) <= 0.5 ? 0.5 : 0;
@@ -62,7 +68,7 @@ export function paintDockNight(): HTMLCanvasElement {
     },
   });
   // Stars, some with a cross sparkle.
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < (day ? 0 : 90); i++) {
     const x = Math.floor(grain(i, 1, 7) * W), y = Math.floor(grain(i, 2, 7) ** 1.5 * 55);
     if (Math.hypot(x - MOON.x, y - MOON.y) < 22) continue;
     const b = grain(i, 3, 7);
@@ -71,7 +77,7 @@ export function paintDockNight(): HTMLCanvasElement {
     if (b > 0.93) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.put(x + dx, y + dy, { unlit: true, albedo: [0.5, 0.55, 0.85] });
   }
   // Moon with craters.
-  p.ellipse(MOON.x, MOON.y, 8, 8, {
+  if (!day) p.ellipse(MOON.x, MOON.y, 8, 8, {
     unlit: true,
     albedo: (x, y) => mix(rgb('#fff8dc'), rgb('#c8c0a8'), clamp01((fbm(x / 3, y / 3, 12) - 0.45) * 2 + (x - MOON.x + 8) / 40)),
   });
@@ -80,33 +86,42 @@ export function paintDockNight(): HTMLCanvasElement {
   const hill = (x: number) => 10 + Math.sin(x / 17) * 4 + Math.sin(x / 6) * 1.2 - Math.abs(x - 150) / 9;
   p.fill(90, HORIZON - 26, 215, HORIZON, (x, y) => y > HORIZON - hill(x), {
     unlit: true,
-    albedo: (x, y) => mix(rgb('#060a20'), rgb('#1a2650'), y < HORIZON - hill(x) + 1.5 ? 0.8 : fbm(x / 8, y / 4, 20) * 0.3),
+    albedo: (x, y) => day
+      ? mix(mix(rgb('#5a8a6a'), rgb('#8ab0a0'), fbm(x / 8, y / 4, 20) * 0.6), rgb('#a8c8d8'), 0.35 + (y < HORIZON - hill(x) + 1.5 ? 0.2 : 0))
+      : mix(rgb('#060a20'), rgb('#1a2650'), y < HORIZON - hill(x) + 1.5 ? 0.8 : fbm(x / 8, y / 4, 20) * 0.3),
   });
   // Lighthouse on the island.
   p.poly([{ x: 146, y: HORIZON - 12 }, { x: 152, y: HORIZON - 12 }, { x: 151, y: HORIZON - 30 }, { x: 147, y: HORIZON - 30 }], {
-    unlit: true, albedo: (_x, y) => ((y >> 2) % 2 ? rgb('#3a3050') : rgb('#5a4a6a')),
+    unlit: true, albedo: (_x, y) => (day ? ((y >> 2) % 2 ? rgb('#c83a2a') : rgb('#e8e4dc')) : (y >> 2) % 2 ? rgb('#3a3050') : rgb('#5a4a6a')),
   });
-  p.rect(146, HORIZON - 34, 7, 4, { unlit: true, albedo: rgb('#fff0a0') });
+  p.rect(146, HORIZON - 34, 7, 4, { unlit: true, albedo: rgb(day ? '#8aa8b8' : '#fff0a0') });
   p.rect(145, HORIZON - 35, 9, 1, { unlit: true, albedo: rgb('#1a1428') });
   // Galleon at anchor with lit stern windows.
   const sx = 262, sy = HORIZON;
-  const hullM: Material = { unlit: true, albedo: (x, y) => mix(rgb('#06081a'), rgb('#1a2248'), y === sy - 6 ? 0.8 : 0.1 + (x - sx) / 300) };
+  const hullM: Material = { unlit: true, albedo: (x, y) => day ? mix(rgb('#4a3a3a'), rgb('#8a7a6a'), y === sy - 6 ? 0.8 : 0.2 + (x - sx) / 200) : mix(rgb('#06081a'), rgb('#1a2248'), y === sy - 6 ? 0.8 : 0.1 + (x - sx) / 300) };
   p.poly([{ x: sx - 2, y: sy - 6 }, { x: sx + 38, y: sy - 8 }, { x: sx + 34, y: sy }, { x: sx + 3, y: sy }], hullM);
   p.rect(sx + 30, sy - 13, 9, 6, hullM);
   for (const [mx, mh] of [[8, 34], [19, 40], [29, 30]] as const) {
     p.rect(sx + mx, sy - 6 - mh, 1, mh, hullM);
-    for (let k = 0; k < 3; k++) p.rect(sx + mx - 6 + k, sy - 6 - mh + 5 + k * 9, 13 - k * 2, 2, { unlit: true, albedo: rgb('#2a3466') });
+    for (let k = 0; k < 3; k++) p.rect(sx + mx - 6 + k, sy - 6 - mh + 5 + k * 9, 13 - k * 2, 2, { unlit: true, albedo: rgb(day ? '#e8e0cc' : '#2a3466') });
   }
   p.line(sx + 8, sy - 40, sx - 8, sy - 7, hullM);
   p.line(sx + 29, sy - 36, sx + 42, sy - 9, hullM);
-  for (const wx of [32, 35]) p.rect(sx + wx, sy - 11, 2, 2, { unlit: true, albedo: rgb('#ffc060') });
-  p.rect(sx + 12, sy - 4, 1, 1, { unlit: true, albedo: rgb('#ffc060') });
+  for (const wx of [32, 35]) p.rect(sx + wx, sy - 11, 2, 2, { unlit: true, albedo: rgb(day ? '#2a2020' : '#ffc060') });
+  if (!day) p.rect(sx + 12, sy - 4, 1, 1, { unlit: true, albedo: rgb('#ffc060') });
 
   // ---------------------------------------------------------------- sea
   p.rect(0, HORIZON, W, 34, {
     unlit: true,
     albedo: (x, y) => {
       const d = (y - HORIZON) / 34;
+      if (day) {
+        let c = mix(rgb('#5aa0c8'), rgb('#1a5a8a'), d);
+        const wave = noise(x / 9, y * 1.1, 30);
+        if (wave > 0.7) c = mix(c, rgb('#c8ecf8'), (wave - 0.7) * 2.5 * (1 - d * 0.5));
+        if (wave < 0.25) c = mix(c, rgb('#0e3a62'), 0.4);
+        return c;
+      }
       let c = mix(rgb('#1c2a62'), rgb('#060a24'), d);
       const wave = noise(x / 9, y * 1.1, 30);
       if (wave > 0.72) c = mix(c, rgb('#4a5a9a'), (wave - 0.72) * 2.5 * (1 - d));
@@ -149,7 +164,7 @@ export function paintDockNight(): HTMLCanvasElement {
   // A puddle reflecting the sky and the moon.
   p.fill(222, 130, 272, 140, (x, y) => ((x - 247) / 25) ** 2 + ((y - 135) / 4.5) ** 2 <= 1 && noise(x / 6, y / 2, 126) > 0.25, {
     unlit: true,
-    albedo: (x, y) => (Math.abs(x - 252) < 3 && Math.abs(y - 133) < 2 ? rgb('#e8e8ff') : mix(rgb('#101848'), rgb('#3a4a88'), clamp01((140 - y) / 10 + noise(x / 4, y, 127) * 0.3))),
+    albedo: (x, y) => day ? mix(rgb('#6aa0d0'), rgb('#d8ecf8'), clamp01((140 - y) / 10 + noise(x / 4, y, 127) * 0.3 - 0.3)) : (Math.abs(x - 252) < 3 && Math.abs(y - 133) < 2 ? rgb('#e8e8ff') : mix(rgb('#101848'), rgb('#3a4a88'), clamp01((140 - y) / 10 + noise(x / 4, y, 127) * 0.3))),
   });
 
   // ---------------------------------------------------------------- tavern
@@ -189,7 +204,7 @@ export function paintDockNight(): HTMLCanvasElement {
     p.rect(wx - 2, 12, 16, 18, { albedo: C.timber, h: 9 });
     p.rect(wx, 14, 12, 14, {
       unlit: true,
-      albedo: (x, y) => ((x - wx) % 4 === 3 || (y - 14) % 5 === 4 ? rgb('#5a3010') : mix(C.glass, C.glassHot, glow(x, y, wx + 5, 19, 9))),
+      albedo: (x, y) => ((x - wx) % 4 === 3 || (y - 14) % 5 === 4 ? rgb('#5a3010') : day ? glassDay(x, y) : mix(C.glass, C.glassHot, glow(x, y, wx + 5, 19, 9))),
     });
   }
   // Roof: slate tiles above the upper storey.
@@ -204,6 +219,7 @@ export function paintDockNight(): HTMLCanvasElement {
     albedo: (x, y) => {
       if ((x - 84) % 7 === 6 || (y - 45) % 7 === 6) return rgb('#4a2a10');
       const sil = (Math.hypot(x - 102, y - 52) < 4) || (x >= 97 && x < 108 && y >= 56) || (x >= 106 && x < 108 && y >= 47 && y < 54) || (x >= 105 && x < 110 && y >= 45 && y < 48);
+      if (day) return glassDay(x, y);
       return sil ? rgb('#3a1a0a') : mix(C.glass, C.glassHot, glow(x, y, 92, 50, 16));
     },
   });
@@ -223,7 +239,7 @@ export function paintDockNight(): HTMLCanvasElement {
   // Lantern on its bracket by the door.
   p.rect(73, 56, 8, 1, { albedo: C.iron, h: 6, spec: 0.6 });
   p.rect(73, 58, 6, 2, { albedo: C.iron, h: 6, spec: 0.6 });
-  p.rect(74, 60, 4, 6, { unlit: true, albedo: (x, y) => mix(rgb('#ffc050'), rgb('#fff4c0'), glow(x, y, 76, 62, 3)) });
+  p.rect(74, 60, 4, 6, day ? { albedo: glassDay, spec: 1 } : { unlit: true, albedo: (x, y) => mix(rgb('#ffc050'), rgb('#fff4c0'), glow(x, y, 76, 62, 3)) });
   p.rect(73, 66, 6, 1, { albedo: C.iron, h: 6, spec: 0.6 });
   // Stone foundation: individually rounded stones.
   for (let y = 98, r = 0; y < 112; y += 5, r++) {
@@ -281,7 +297,7 @@ export function paintDockNight(): HTMLCanvasElement {
   p.rect(179, 68, 5, 48, { albedo: (x, y) => woodAt(x, y / 4, 97, C.timber), h: cylX(179, 5, 4) });
   p.rect(178, 66, 7, 2, { albedo: C.iron, h: 5, spec: 0.8 });
   p.rect(178, 56, 7, 2, { albedo: C.iron, h: 5, spec: 0.8 });
-  p.rect(179, 58, 5, 8, { unlit: true, albedo: (x, y) => mix(rgb('#ffc050'), rgb('#fff6d0'), glow(x, y, 181, 62, 3.5)) });
+  p.rect(179, 58, 5, 8, day ? { albedo: glassDay, spec: 1 } : { unlit: true, albedo: (x, y) => mix(rgb('#ffc050'), rgb('#fff6d0'), glow(x, y, 181, 62, 3.5)) });
   p.rect(181, 58, 1, 8, { albedo: C.iron, h: 6 });
   // Mooring pole with rope wraps.
   p.rect(286, 46, 6, 66, { albedo: (x, y) => woodAt(x, y / 4, 98, C.timber), h: cylX(286, 6, 4) });
@@ -296,10 +312,10 @@ export function paintDockNight(): HTMLCanvasElement {
 }
 
 /** Foreground layer drawn in front of the actors (transparent elsewhere). */
-export function paintDockFront(): HTMLCanvasElement {
+export function paintDockFront(day = false): HTMLCanvasElement {
   const p = new LitCanvas(W, H);
-  p.ambient = [0.1, 0.12, 0.28];
-  p.lights = [
+  p.ambient = day ? [0.5, 0.52, 0.6] : [0.1, 0.12, 0.28];
+  p.lights = day ? [{ dir: [-0.45, -0.55, 0.7], z: 0, color: [1.15, 1.02, 0.82] }] : [
     { dir: [0.35, -0.5, 0.8], z: 0, color: [0.3, 0.36, 0.62] },
     { x: 181, y: 63, z: 40, color: [0.9, 0.55, 0.25], radius: 200 },
   ];
@@ -312,4 +328,32 @@ export function paintDockFront(): HTMLCanvasElement {
   p.rect(0, 112, 9, 32, { albedo: (x, y) => woodAt(y, x, 130, C.timber), h: cylX(-1, 11, 5) });
   p.ellipse(4, 112, 5, 2, { albedo: rgb('#6a4a30'), h: 5 });
   return p.toCanvas();
+}
+
+/** Dark window glass reflecting a bright sky. */
+function glassDay(x: number, y: number): RGB {
+  const streak = (x + y * 0.7) % 9 < 2 ? 0.55 : 0;
+  return mix(rgb('#1a2a3a'), rgb('#a8c8e0'), clamp01(streak + noise(x / 3, y / 3, 140) * 0.2));
+}
+
+/** Morning sky: blue gradient, a low sun, puffy lit clouds. */
+function paintDaySky(p: LitCanvas): void {
+  const SUN = { x: 60, y: 14 };
+  p.rect(0, 0, W, HORIZON, {
+    unlit: true,
+    albedo: (x, y) => {
+      let c = mix(rgb('#3a78c8'), rgb('#a8d0f0'), y / HORIZON);
+      c = mix(c, rgb('#fff8e0'), glow(x, y, SUN.x, SUN.y, 50) * 0.6);
+      return c;
+    },
+  });
+  const cl = (x: number, y: number) => fbm(x / 34, y / 9, 18) - Math.abs(y - 26) / 40;
+  p.fill(0, 4, W, HORIZON - 6, (x, y) => cl(x, y) > 0.42, {
+    unlit: true,
+    albedo: (x, y) => {
+      const top = cl(x, y - 2) <= 0.42 ? 1 : 0;
+      const base = cl(x, y + 2) <= 0.42 ? 1 : 0;
+      return mix(mix(rgb('#e8f0fa'), rgb('#ffffff'), top * 0.8), rgb('#a8b8d0'), base * 0.6 + clamp01((y - 30) / 40) * 0.3);
+    },
+  });
 }

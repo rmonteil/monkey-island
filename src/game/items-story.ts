@@ -4,6 +4,7 @@ import { wearBoots } from './rooms/ch2/chantier';
 import { ripostesKnown } from '../engine/duel';
 import { font } from '../engine/font';
 import type { Game } from '../engine/game';
+import { stampL12 } from './rooms/ch5/guichets';
 
 /** Show the notebook: every riposte the hero knows, on a card. */
 async function readNotebook(g: Game): Promise<void> {
@@ -77,8 +78,62 @@ export const STORY_ITEMS: Record<string, Item> = {
       talk: (g) => g.say('Il me répond en douze pieds. Je ne comprends que la moitié. Six pieds, donc.'),
     },
   },
+  ticket: {
+    id: 'ticket', name: 'ticket n° 9999', icon: STORY_ICONS.ticket,
+    verbs: { look: (g) => g.say(`Ticket numéro 9999. L'afficheur en est au ${g.flags.called ?? 12}.`) },
+  },
+  formulaire: {
+    id: 'formulaire', name: 'formulaire vierge', icon: STORY_ICONS.formulaire,
+    verbs: {
+      look: (g) => g.say('Un formulaire L-12 vierge. « Demande de libération, en trois exemplaires, dont un pour le détenu. »'),
+      use: (g) => g.say("Le remplir moi-même ? Je n'ai pas la bonne écriture. Il faut une écriture de guichet."),
+    },
+  },
+  l12: {
+    id: 'l12', name: 'formulaire L-12 rempli', icon: STORY_ICONS.l12,
+    verbs: { look: (g) => g.say('Le L-12, rempli par Madame Agrafe. Motif : « Peine purgée ». Il manque juste le tampon du chef.') },
+    useWith: { tampon: stampWithTampon },
+  },
+  extrait: {
+    id: 'extrait', name: 'extrait du dossier', icon: STORY_ICONS.extrait,
+    verbs: { look: (g) => g.say('« Dossier B-G 0001. Peine : dix ans. Fin de peine : hier. Statut : en attente de traitement. »') },
+  },
+  permisVisite: {
+    id: 'permisVisite', name: 'permis de visite', icon: STORY_ICONS.permisVisite,
+    verbs: { look: (g) => g.say('Un permis de visite, tamponné en bleu. Valable pour une visite. Ou pour faire encadrer.') },
+  },
+  attestation: {
+    id: 'attestation', name: 'attestation de présence', icon: STORY_ICONS.attestation,
+    verbs: { look: (g) => g.say("« Le détenu atteste être présent. » Signé : une empreinte de patte de souris. Très lisible.") },
+  },
+  manteau: {
+    id: 'manteau', name: 'manteau de chef de service', icon: STORY_ICONS.manteau,
+    verbs: {
+      look: (g) => g.say('Un manteau bleu à épaulettes dorées. Avec ça, on doit pouvoir entrer partout sans ticket.'),
+      use: async (g) => {
+        g.removeItem('manteau');
+        g.flags.chef = true;
+        g.sfx('whoosh');
+        await g.say("Je l'enfile. Il est un peu grand. Les épaulettes dépassent de chaque côté comme deux petits soleils.");
+        await g.say('Me voilà chef de service. Sans réunion.');
+      },
+    },
+  },
+  tampon: {
+    id: 'tampon', name: 'tampon « APPROUVÉ »', icon: STORY_ICONS.tampon,
+    verbs: {
+      look: (g) => g.say('Le tampon « APPROUVÉ » du chef de service. Je le garde. On ne sait jamais ce qu\'on aura à approuver.'),
+      use: (g) => g.say("Approuver quoi ? Il me faut un document."),
+    },
+  },
+
   cleFort: {
     id: 'cleFort', name: 'clé du fort', icon: STORY_ICONS.cleFort,
     verbs: { look: (g) => g.say("La clé de Fort-Paperasse. L'anneau est un anneau de classeur. Évidemment.") },
   },
 };
+
+async function stampWithTampon(g: Game): Promise<void> {
+  if (g.room.id !== 'guichets') return g.say("Un L-12 se tamponne devant Madame Agrafe, au guichet A. Sinon, ça ne compte pas.");
+  await stampL12(g);
+}

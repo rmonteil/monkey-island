@@ -109,6 +109,55 @@ export const STORY_ICONS = {
     p.rect(21, 5, 2, 3, P.white, 0);
   }),
 
+  /** Ticket n° 9999, torn off the dispenser. */
+  ticket: draw((p) => {
+    p.rect(8, 5, 16, 9, ['#3a0a08', '#7a1a12', '#c84a3a', '#e88a6a'], (_x, y) => clamp01(0.7 - (y - 5) * 0.03));
+    for (const x of [10, 13, 16, 19]) p.rect(x, 8, 2, 3, PAPER, 1);
+    p.set(8, 5, PAPER, 0); p.set(23, 13, PAPER, 0);
+  }),
+  /** Blank form L-12, all boxes. */
+  formulaire: draw((p) => {
+    p.rect(9, 1, 14, 17, PAPER, (x, y) => clamp01(0.8 + (noise(x / 3, y / 3, 21) - 0.5) * 0.15));
+    for (let y = 4; y < 16; y += 3) p.rect(11, y, 10, 1, SEA, 0.5);
+  }),
+  /** The L-12, filled in by Madame Agrafe. */
+  l12: draw((p) => {
+    p.rect(9, 1, 14, 17, PAPER, (x, y) => clamp01(0.8 + (noise(x / 3, y / 3, 22) - 0.5) * 0.15));
+    for (let y = 4; y < 16; y += 3) { p.rect(11, y, 10, 1, SEA, 0.5); p.line(11, y - 1, 13 + ((y * 7) % 8), y - 1, INK, 0); }
+  }),
+  /** The notes copied from dossier B-G 0001. */
+  extrait: draw((p) => {
+    p.rect(6, 3, 18, 13, PAPER, (x, y) => clamp01(0.75 + (noise(x / 3, y / 3, 23) - 0.5) * 0.25));
+    for (const y of [6, 8, 10, 12]) p.line(8, y, 20 - (y % 4) * 2, y, INK, 0);
+    p.rect(22, 2, 4, 15, ['#0e0c10', '#1e1a22', '#2e2a34'], 1);
+  }),
+  /** Visiting permit, with a blue stamp. */
+  permisVisite: draw((p) => {
+    p.rect(6, 2, 20, 15, PAPER, (x, y) => clamp01(0.75 + (noise(x / 3, y / 3, 24) - 0.5) * 0.2));
+    for (const y of [5, 7]) p.line(9, y, 22, y, PAPER, 0.15);
+    p.ellipse(18, 12, 4, 3, SEA, (x, y) => (Math.abs(Math.hypot((x - 18) / 4, (y - 12) / 3) - 0.8) < 0.3 ? 1 : 3));
+  }),
+  /** Attestation signed with Hubert's paw. */
+  attestation: draw((p) => {
+    p.rect(7, 2, 18, 15, PAPER, (x, y) => clamp01(0.75 + (noise(x / 3, y / 3, 25) - 0.5) * 0.2));
+    for (const y of [5, 7, 9]) p.line(9, y, 22, y, PAPER, 0.15);
+    p.ellipse(19, 13, 1.5, 1.5, WOOD, 1);
+    for (const [x, y] of [[17, 11], [19, 10], [21, 11]]) p.set(x, y, WOOD, 1);
+  }),
+  /** The head of department's coat, gold epaulettes. */
+  manteau: draw((p) => {
+    p.poly([{ x: 10, y: 3 }, { x: 22, y: 3 }, { x: 25, y: 17 }, { x: 7, y: 17 }], ['#0a1022', '#1a2442', '#2a3a62', '#3a4e82'], (x) => clamp01(0.55 + (16 - x) * 0.03));
+    p.rect(6, 2, 6, 3, YELLOW, 0.8); p.rect(20, 2, 6, 3, YELLOW, 0.8);
+    for (let y = 6; y < 16; y += 3) p.set(16, y, YELLOW, 3);
+  }),
+  /** The APPROVED stamp. */
+  tampon: draw((p) => {
+    p.rect(14, 2, 4, 9, WOOD, (x) => clamp01(0.6 - (x - 14) * 0.08));
+    p.ellipse(16, 3, 3, 2, WOOD, 0.8);
+    p.rect(9, 11, 14, 4, RUBBER, (x) => clamp01(0.6 - (x - 9) * 0.03));
+    p.rect(10, 15, 12, 2, SCARLET, 0.5);
+  }),
+
   /** Mère Trognon's slate of debts, chalk tally marks. */
   ardoise: draw((p) => {
     p.rect(5, 2, 22, 15, WOOD, (x, y) => clamp01(0.55 + (16 - x) * 0.01 - (y - 2) * 0.02 + (noise(x / 3, y, 4) - 0.5) * 0.3));

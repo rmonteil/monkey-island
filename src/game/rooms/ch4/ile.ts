@@ -43,15 +43,15 @@ function paintPonton(): HTMLCanvasElement {
   const g = c.getContext('2d')!;
   font.draw(g, 'ACCOSTAGE', 164, 54, '#2a4a9a', { align: 'center' });
   font.draw(g, 'RÉSERVÉ', 164, 62, '#2a4a9a', { align: 'center' });
-  font.draw(g, 'DOUANE', 260, 92, '#2a4a9a', { align: 'center', outline: '#e8e4dc' });
+  font.draw(g, 'DOUANE', 260, 62, '#2a4a9a', { align: 'center', outline: '#e8e4dc' });
   return c;
 }
 
-const douane1 = createGuard('douane1', 244, 120, [0.4, 0.4, 0.9], '#9ab8ff');
-const douane2 = createGuard('douane2', 278, 122, [0.9, 0.5, 0.2], '#9ab8ff');
+const douane1 = createGuard('douane1', 244, 132, [0.4, 0.4, 0.9], '#9ab8ff');
+const douane2 = createGuard('douane2', 278, 134, [0.9, 0.5, 0.2], '#9ab8ff');
 douane1.hotspot = {
-  id: 'douane', name: 'douaniers', area: { x: 230, y: 64, w: 64, h: 58 },
-  walkTo: { x: 220, y: 128 }, face: 'right', defaultVerb: 'talk',
+  id: 'douane', name: 'douaniers', area: { x: 230, y: 76, w: 64, h: 58 },
+  walkTo: { x: 222, y: 136 }, face: 'right', defaultVerb: 'talk',
   verbs: {
     look: (g) => g.say("Deux douaniers de la Compagnie. Leurs uniformes sont si grands qu'ils pourraient y loger un troisième douanier."),
     talk: async (g) => {
@@ -113,7 +113,7 @@ function paintAllee(): HTMLCanvasElement {
   lawn(p, 0, 58, W, 50, 192);
   // Gravel path running across.
   p.rect(0, 108, W, H - 108, {
-    albedo: (x, y) => mix(rgb('#d8d0c0'), rgb('#a8a090'), noise(x / 1.2, y / 1.2, 193) * 0.7),
+    albedo: (x, y) => mix(rgb('#d8d0c0'), rgb('#a8a090'), noise(x / 4, y / 4, 193) * 0.7),
     h: (x, y) => noise(x, y, 194) * 1.5,
   });
   p.rect(0, 106, W, 3, { albedo: rgb('#f0ece0'), h: 3 }); // kerb

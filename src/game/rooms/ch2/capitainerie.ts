@@ -223,7 +223,12 @@ export const capitainerie: Room = {
   id: 'capitainerie',
   music: OFFICE,
   paint,
-  drawFront: (g) => g.drawImage((front ??= paintFront()), 0, 0),
+  drawFront: (g, game) => {
+    g.drawImage((front ??= paintFront()), 0, 0);
+    // The counter hides the clerk, not the visitor standing in front of it.
+    const h = game.hero;
+    if (h.y > 112) h.draw(g, game.scaleAt(h.y), capitainerie.figureEnv?.(h.x, h.y));
+  },
   walkable: [{ x: 10, y: 114 }, { x: 314, y: 114 }, { x: 314, y: 142 }, { x: 10, y: 142 }],
   depth: { farY: 100, nearY: 142, farScale: 0.84, nearScale: 1 },
   figureEnv: (x, y) => envFrom(x, y, [0.22, 0.22, 0.24], [{ dir: [0.3, -0.3, 0.9], color: [0.15, 0.15, 0.12] }], [

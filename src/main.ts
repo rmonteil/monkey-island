@@ -7,6 +7,7 @@ import { LEVELS } from './game/levels';
 import { audio } from './engine/audio';
 import { drawTitle } from './game/art/title';
 import { TITLE_THEME } from './game/music-story';
+import { playCredits } from './game/credits';
 
 /** Autosave of the game in progress. */
 const SAVE_KEY = 'sardine-save-v1';
@@ -32,7 +33,7 @@ game.onCheckpoint = (id, s) => {
 };
 game.onFinish = async () => {
   localStorage.removeItem(SAVE_KEY);
-  await game.showCard(['Merci d\'avoir joué !', '', 'La Sardine Borgne', 'Une aventure de Gaspard Lacrevette', '', '(cliquer pour revenir au menu)']);
+  await playCredits(game);
   location.reload();
 };
 
@@ -41,6 +42,7 @@ startLoop((dt) => game.update(dt), () => game.render());
 
 async function titleMenu(): Promise<void> {
   game.backdrop = drawTitle;
+  game.menuAt = { x: 246, y: 134 };
   audio.play(TITLE_THEME);
   // A first click unlocks the sound (browser rule), so the theme plays under the menu.
   await game.menu([], ['Cliquer pour commencer']);
@@ -81,4 +83,4 @@ const BACK = Symbol('back');
 void titleMenu();
 
 // Debug handle for automated play-tests: add ?debug to the URL.
-if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { game, duel });
+if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { game, duel, playCredits });

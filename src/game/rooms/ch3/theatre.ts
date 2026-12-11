@@ -14,24 +14,25 @@ import { learnRiposte } from './common';
 const STAGE_Y = 98;
 const STATUE_X = 266;
 
-const STONE = rgb('#a89c88'), STONE_DARK = rgb('#6a6458'), MOSS = rgb('#4a7a3a');
+const STONE = rgb('#9a8670'), STONE_DARK = rgb('#584c40'), MOSS = rgb('#3e6a32');
 
 function paint(): HTMLCanvasElement {
   const p = new LitCanvas(W, H);
   tropicSun(p);
+  p.ambient = [0.4, 0.38, 0.42];
   daySky(p, 30, 140);
   // Jungle wall behind.
   p.rect(0, 8, W, 60, {
-    albedo: (x, y) => mix(mix(rgb('#1a4a22'), rgb('#4a8a3a'), fbm(x / 8, y / 8, 141)), rgb('#2a6a2a'), noise(x / 3, y / 3, 142) * 0.3),
-    h: (x, y) => fbm(x / 4, y / 4, 143) * 8,
+    albedo: (x, y) => mix(mix(rgb('#1a4a22'), rgb('#4a8a3a'), fbm(x / 8, y / 8, 141)), rgb('#2a6a2a'), noise(x / 6, y / 6, 142) * 0.3),
+    h: (x, y) => fbm(x / 7, y / 7, 143) * 4,
   });
-  p.fill(0, 0, W, 20, (x, y) => fbm(x / 10, y / 6, 144) > 0.5 + y / 40, { albedo: (x, y) => mix(rgb('#2a6a2a'), rgb('#6aaa4a'), noise(x / 2, y / 2, 145)), h: 10 });
+  p.fill(0, 0, W, 20, (x, y) => fbm(x / 10, y / 6, 144) > 0.5 + y / 40, { albedo: (x, y) => mix(rgb('#2a6a2a'), rgb('#6aaa4a'), noise(x / 5, y / 5, 145)), h: 10 });
   // Tiered stone seats on the left: curved rows.
   for (let r = 0; r < 7; r++) {
     const y0 = 36 + r * 9, x1 = 150 - r * 6;
     p.rect(0, y0, x1, 9, {
       albedo: (x, y) => {
-        let c = mix(STONE_DARK, STONE, clamp01(0.5 + noise(x / 3, y / 2, 146 + r) * 0.4 - (y - y0) * 0.05));
+        let c = mix(STONE_DARK, STONE, clamp01(0.5 + noise(x / 6, y / 4, 146 + r) * 0.4 - (y - y0) * 0.05));
         if (Math.floor(x / 14 + r * 0.5) % 2 === 0 && y === y0 + 8) c = rgb('#3a342c');
         if (fbm(x / 6, y / 4, 147) > 0.68) c = mix(c, MOSS, 0.7);
         return c;
@@ -45,16 +46,16 @@ function paint(): HTMLCanvasElement {
   // Back wall of the stage with arches.
   p.rect(160, 20, 150, 50, {
     albedo: (x, y) => mix(mix(STONE, STONE_DARK, fbm(x / 7, y / 7, 152)), MOSS, clamp01(fbm(x / 9, y / 9, 153) - 0.55) * 2),
-    h: (x, y) => fbm(x / 3, y / 3, 154) * 2,
+    h: (x, y) => fbm(x / 6, y / 6, 154) * 1,
   });
   for (const ax of [176, 214]) p.fill(ax, 30, ax + 22, 70, (x, y) => y > 40 || Math.hypot(x - ax - 11, y - 40) < 11, { albedo: rgb('#1a2a1a'), h: -4 });
   // Column with the torn poster place.
-  p.rect(126, 22, 12, 82, { albedo: (x, y) => mix(STONE_DARK, STONE, noise(x / 2, y / 6, 155)), h: cylX(126, 12, 6) });
+  p.rect(126, 22, 12, 82, { albedo: (x, y) => mix(STONE_DARK, STONE, noise(x / 4, y / 8, 155)), h: cylX(126, 12, 6) });
   p.rect(123, 18, 18, 5, { albedo: STONE, h: 8 });
   // The statue of Maître Pointevers on its pedestal.
-  p.rect(STATUE_X - 16, 74, 32, 26, { albedo: (x, y) => mix(STONE_DARK, STONE, noise(x / 3, y / 3, 156)), h: pillow(STATUE_X - 16, 74, 32, 26, 2, 7) });
-  p.rect(STATUE_X - 11, 84, 22, 10, { albedo: (x, y) => mix(rgb('#7a4a2a'), rgb('#a86a3a'), noise(x / 1.5, y / 1.5, 157)), h: 8, spec: 0.3 }); // rusty plaque
-  const bronze = (x: number, y: number) => mix(rgb('#5a7a6a'), rgb('#8aa890'), clamp01(noise(x / 2, y / 2, 158) * 0.8));
+  p.rect(STATUE_X - 16, 74, 32, 26, { albedo: (x, y) => mix(STONE_DARK, STONE, noise(x / 6, y / 6, 156)), h: pillow(STATUE_X - 16, 74, 32, 26, 2, 7) });
+  p.rect(STATUE_X - 11, 84, 22, 10, { albedo: (x, y) => mix(rgb('#7a4a2a'), rgb('#a86a3a'), noise(x / 4, y / 4, 157)), h: 8, spec: 0.3 }); // rusty plaque
+  const bronze = (x: number, y: number) => mix(rgb('#5a7a6a'), rgb('#8aa890'), clamp01(noise(x / 5, y / 5, 158) * 0.8));
   p.ellipse(STATUE_X, 66, 9, 10, { albedo: bronze, h: dome(STATUE_X, 66, 9, 10, 8) }); // cape/body
   p.rect(STATUE_X - 5, 52, 10, 18, { albedo: bronze, h: cylX(STATUE_X - 5, 10, 8) });
   p.ellipse(STATUE_X, 46, 4.5, 5, { albedo: bronze, h: dome(STATUE_X, 46, 4.5, 5, 9) });
@@ -72,7 +73,7 @@ function paint(): HTMLCanvasElement {
   p.rect(0, 100, 150, 12, { albedo: (x, y) => mix(STONE_DARK, STONE, noise(x / 4, y / 2, 160)), h: (x, y) => pillow(Math.floor(x / 18) * 18, 100, 17, 12, 2, 3)(x, y) });
   p.rect(0, 112, W, H - 112, {
     albedo: (x, y) => (Math.floor(x / 26 + (Math.floor(y / 10) % 2) * 0.5) % 4 === 0 && noise(x / 8, y / 8, 161) > 0.4 ? mix(STONE_DARK, STONE, 0.5) : mix(rgb('#6a5a3a'), rgb('#8a7a52'), fbm(x / 6, y / 4, 162))),
-    h: (x, y) => fbm(x / 3, y / 3, 163) * 2,
+    h: (x, y) => fbm(x / 6, y / 6, 163) * 1,
   });
   p.darken(150, 110, 320, 118, (_x, y) => 0.5 + (y - 110) * 0.07);
   return p.toCanvas();
@@ -82,6 +83,7 @@ let swordImg: HTMLCanvasElement | null = null;
 function paintSword(): HTMLCanvasElement {
   const p = new LitCanvas(20, 24);
   tropicSun(p);
+  p.ambient = [0.4, 0.38, 0.42];
   p.line(4, 21, 17, 1, { albedo: rgb('#d8dce8'), h: 6, spec: 1.4 });
   p.line(5, 21, 18, 1, { albedo: rgb('#9aa0b0'), h: 5, spec: 1.2 });
   p.line(1, 18, 7, 22, { albedo: K.brass, h: 7, spec: 1 }, 2);
@@ -91,6 +93,7 @@ let posterImg: HTMLCanvasElement | null = null;
 function paintPoster(): HTMLCanvasElement {
   const p = new LitCanvas(14, 22);
   tropicSun(p);
+  p.ambient = [0.4, 0.38, 0.42];
   p.poly([{ x: 0, y: 0 }, { x: 13, y: 1 }, { x: 12, y: 15 }, { x: 8, y: 21 }, { x: 5, y: 16 }, { x: 1, y: 19 }], {
     albedo: (x, y) => (y > 3 && y < 7 ? rgb('#a83a2a') : (x + y) % 5 === 0 && y > 9 ? rgb('#3a2a1a') : mix(K.paper, rgb('#b8a070'), noise(x, y, 170))),
     h: 1,

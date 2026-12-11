@@ -47,7 +47,7 @@ export function stones(p: LitCanvas, x0: number, y0: number, x1: number, y1: num
       const w = rowH + 3 + Math.floor(grain(k, r, seed) * rowH);
       const xs = x, ys = y, t = grain(k, r, seed + 1);
       p.fill(Math.max(x0, xs), ys, Math.min(x1, xs + w - 1), Math.min(y1, ys + rowH - 1), () => true, {
-        albedo: (xx, yy) => mix(a, b, clamp01(t * 0.6 + noise(xx / 2, yy / 2, seed + 2) * 0.4)),
+        albedo: (xx, yy) => mix(a, b, clamp01(t * 0.6 + noise(xx / 5, yy / 5, seed + 2) * 0.4)),
         h: pillow(xs, ys, w - 1, rowH - 1, 2, depth),
       });
       x += w;
@@ -67,7 +67,7 @@ export function cobbles(p: LitCanvas, y0: number, seed: number, palette: RGB[] =
       const cx = x0 + w / 2 - 0.5, cy = yy0 + rh / 2 - 0.5, ax = w / 2 - 0.3, ay = rh / 2 - 0.3;
       const se = (xx: number, yy: number) => Math.abs((xx - cx) / ax) ** 2.6 + Math.abs((yy - cy) / ay) ** 2.6;
       p.fill(x0, yy0, x0 + w, yy0 + rh, (xx, yy) => se(xx - 0.5, yy - 0.5) <= 1, {
-        albedo: (xx, yy) => mix(col, rgb('#4a464e'), clamp01((noise(xx / 2.5, yy / 2.5, seed + 3 + k) - 0.45) * 0.9)),
+        albedo: (xx, yy) => mix(col, rgb('#4a464e'), clamp01((noise(xx / 5, yy / 5, seed + 3 + k) - 0.45) * 0.9)),
         h: (xx, yy) => rh * 0.6 * Math.sqrt(Math.max(0, 1 - se(xx, yy))),
       });
       x += w;
@@ -144,7 +144,7 @@ export function palm(p: LitCanvas, x: number, base: number, h: number, lean: num
   }
   const tx = x + lean, ty = base - h;
   if (square) {
-    p.rect(tx - 13, ty - 20, 26, 22, { albedo: (xx, yy) => mix(rgb('#2a5a2a'), rgb('#5a9a4a'), noise(xx / 2, yy / 2, seed)), h: (xx, yy) => pillow(tx - 13, ty - 20, 26, 22, 4, 10)(xx, yy) + noise(xx, yy, seed + 1) });
+    p.rect(tx - 13, ty - 20, 26, 22, { albedo: (xx, yy) => mix(rgb('#2a5a2a'), rgb('#5a9a4a'), noise(xx / 5, yy / 5, seed)), h: (xx, yy) => pillow(tx - 13, ty - 20, 26, 22, 4, 10)(xx, yy) + noise(xx, yy, seed + 1) });
     return;
   }
   for (let k = 0; k < 7; k++) {

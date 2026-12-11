@@ -55,15 +55,15 @@ function paint(): HTMLCanvasElement {
 
 /** The flip display "NUMÉRO APPELÉ", and the dust in the window light. */
 function drawBack(g: CanvasRenderingContext2D, game: Game): void {
-  g.fillStyle = '#18161a'; g.fillRect(262, 4, 52, 30);
-  g.fillStyle = '#3a363e'; g.fillRect(262, 4, 52, 1); g.fillRect(262, 33, 52, 1);
-  font.draw(g, 'APPELÉ', 288, 6, '#a8a090', { align: 'center' });
+  g.fillStyle = '#18161a'; g.fillRect(250, 8, 52, 30);
+  g.fillStyle = '#3a363e'; g.fillRect(250, 8, 52, 1); g.fillRect(250, 37, 52, 1);
+  font.draw(g, 'APPELÉ', 276, 10, '#a8a090', { align: 'center' });
   const n = String(game.flags.called ?? 12).padStart(4, ' ');
   for (let i = 0; i < 4; i++) {
-    const x = 268 + i * 10;
-    g.fillStyle = '#2a282e'; g.fillRect(x, 18, 9, 13);
-    g.fillStyle = '#0e0c10'; g.fillRect(x, 24, 9, 1);
-    if (n[i] !== ' ') font.draw(g, n[i], x + 5, 20, '#f0d890', { align: 'center' });
+    const x = 256 + i * 10;
+    g.fillStyle = '#2a282e'; g.fillRect(x, 22, 9, 13);
+    g.fillStyle = '#0e0c10'; g.fillRect(x, 28, 9, 1);
+    if (n[i] !== ' ') font.draw(g, n[i], x + 5, 24, '#f0d890', { align: 'center' });
   }
   g.fillStyle = 'rgba(255,250,220,0.25)';
   for (let k = 0; k < 10; k++) {
@@ -250,7 +250,7 @@ export const hall: Room = {
       },
     },
     {
-      id: 'display', name: 'afficheur', area: { x: 262, y: 4, w: 52, h: 30 },
+      id: 'display', name: 'afficheur', area: { x: 250, y: 8, w: 52, h: 30 },
       walkTo: { x: 250, y: 120 }, face: 'up',
       verbs: { look: (g) => g.say(`« NUMÉRO APPELÉ : ${g.flags.called ?? 12} ». Des palettes qui tournent. Quand elles veulent.`) },
       useWith: { perroquet: parrotBell, ticket: (g) => g.say("Je pourrais le coller dessus. Mais l'huissier sait lire.") },

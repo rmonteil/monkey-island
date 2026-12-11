@@ -114,6 +114,10 @@ export class Game {
   overlay: ((g: CanvasRenderingContext2D) => void) | null = null;
   /** Drawn behind menu cards instead of black (the title screen); gets the panel rows to frame. */
   backdrop: ((g: CanvasRenderingContext2D, time: number, panel: { top: number; bottom: number }) => void) | null = null;
+  /** Where the menu options sit when a backdrop is shown (title screen layout). */
+  menuAt = { x: WIDTH / 2, y: MENU_Y };
+  /** Full-screen animation (end credits): returns true when finished. */
+  private screenFn: { draw: (g: CanvasRenderingContext2D, t: number) => boolean; t0: number; done: () => void } | null = null;
   private iconCache = new Map<string, HTMLCanvasElement>();
   private bgCache = new Map<string, HTMLCanvasElement>();
   /** Black overlay over the room, 0..1, animated towards fadeTarget. */
@@ -421,6 +425,10 @@ export class Game {
   }
 
   private click(x: number, y: number, right: boolean, touch?: TouchKind): void {
+    if (this.screenFn) {
+      if (this.time - this.screenFn.t0 > 1.5) { const s = this.screenFn; this.screenFn = null; s.done(); }
+      return;
+    }
     // Touch: a finger that slid only pointed at things (names them, like hovering).
     if (touch === 'slide') {
       this.armed = this.hover?.kind === 'hotspot' ? this.hover.obj : null;
@@ -542,8 +550,19 @@ export class Game {
 
   // ---------------------------------------------------------------- rendering
 
+  /** Play a full-screen animation until it reports it is done, or the player clicks. */
+  playScreen(draw: (g: CanvasRenderingContext2D, t: number) => boolean): Promise<void> {
+    return new Promise((done) => (this.screenFn = { draw, t0: this.time, done }));
+  }
+
   render(): void {
     const g = this.g;
+    if (this.screenFn) {
+      const s = this.screenFn;
+      if (s.draw(g, this.time - s.t0)) { this.screenFn = null; s.done(); }
+      this.screen.present();
+      return;
+    }
     if (!this.room || (this.card && this.fade >= 1)) {
       g.fillStyle = '#000';
       g.fillRect(0, 0, WIDTH, HEIGHT);
@@ -562,6 +581,13 @@ export class Game {
     this.room.drawBack?.(g, this);
     for (const h of this.room.hotspots) if (h.draw && (!h.visible || h.visible(this))) h.draw(g, this);
     const actors = this.allActors().sort((a, b) => a.y - b.y);
+    // Soft contact shadows under everyone standing in the room.
+    g.fillStyle = 'rgba(8,4,16,0.3)';
+    for (const a of actors) {
+      if (a.height <= 0 || a.x < -10 || a.x > WIDTH + 10) continue;
+      const s = this.scaleAt(a.y), rx = Math.max(3, a.height * 0.17 * s);
+      g.beginPath(); g.ellipse(Math.round(a.x), Math.round(a.y - 1), rx, Math.max(1.5, rx * 0.25), 0, 0, Math.PI * 2); g.fill();
+    }
     for (const a of actors) a.draw(g, this.scaleAt(a.y), this.room.figureEnv?.(a.x, a.y));
     this.room.drawFront?.(g, this);
     if (shaking) g.restore();
@@ -581,7 +607,8 @@ export class Game {
 
   /** Top of the menu options: lifted when there are many, so they stay on screen. */
   private menuY(): number {
-    return Math.min(MENU_Y, HEIGHT - 4 - (this.card?.options?.length ?? 0) * 12);
+    const y = this.backdrop ? this.menuAt.y : MENU_Y;
+    return Math.min(y, HEIGHT - 4 - (this.card?.options?.length ?? 0) * 12);
   }
 
   private drawCard(): void {
@@ -598,8 +625,8 @@ export class Game {
       // Title menu: text at the top, options below.
       const my = this.menuY();
       const top = Math.max(8, my - 8 - lines.length * 12);
-      lines.forEach((l, i) => font.draw(g, l, WIDTH / 2, top + i * 12, i === 0 ? '#f7e26b' : '#ffffff', { align: 'center', outline: this.backdrop ? '#1a0a1e' : undefined }));
-      options.forEach((o, i) => font.draw(g, o, WIDTH / 2, my + i * 12, i === hot ? COLORS.choiceHot : COLORS.choice, { align: 'center', outline: this.backdrop ? '#1a0a1e' : undefined }));
+      lines.forEach((l, i) => font.draw(g, l, this.backdrop ? this.menuAt.x : WIDTH / 2, top + i * 12, i === 0 ? '#f7e26b' : '#ffffff', { align: 'center', outline: this.backdrop ? '#1a0a1e' : undefined }));
+      options.forEach((o, i) => font.draw(g, o, this.backdrop ? this.menuAt.x : WIDTH / 2, my + i * 12, i === hot ? COLORS.choiceHot : COLORS.choice, { align: 'center', outline: this.backdrop ? '#1a0a1e' : undefined }));
       return;
     }
     const top = HEIGHT / 2 - (lines.length * 12) / 2;

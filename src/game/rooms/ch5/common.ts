@@ -32,21 +32,22 @@ export function fortWall(p: LitCanvas, top: number, floor: number, seed: number)
   p.rect(0, floor - 24, W, 2, { albedo: K.timber, h: 4 });
 }
 
-/** Black-and-white tiles in perspective rows. */
+/** Chequered tiles in true perspective: columns converge on one vanishing point, rows deepen towards the viewer. */
 export function tiles(p: LitCanvas, top: number, seed: number): void {
-  for (let y = top, row = 0; y < H; row++) {
-    const h = 4 + row, y0 = y, size = 12 + row * 3;
-    p.rect(0, y0, W, h, {
-      albedo: (x, yy) => {
-        const k = Math.floor((x - W / 2) / size + 100) + row;
-        const c = k % 2 ? rgb('#d8d4c8') : rgb('#3a3a40');
-        return mix(c, rgb('#6a6458'), noise(x / 3, yy, seed) * 0.25 + (yy === y0 + h - 1 ? 0.3 : 0));
-      },
-      h: (x, yy) => pillow(0, y0, W, h - 1, 0.8, 1)(x, yy) + noise(x, yy, seed + 1) * 0.3,
-      spec: 0.3,
-    });
-    y += h;
-  }
+  const vx = W / 2, vy = top - 90, light = rgb('#a8a296'), dark = rgb('#3e3c44');
+  p.rect(0, top, W, H - top, {
+    albedo: (x, y) => {
+      const d = (y - vy) / (top - vy); // 1 at the back, grows towards the viewer
+      const u = (x - vx) / d / 14; // column index on the floor plane
+      const v = 1200 / (y - vy); // depth on the floor plane
+      const k = (Math.floor(u) + Math.floor(v)) & 1;
+      const c = k ? light : dark;
+      const grout = Math.abs(u - Math.round(u)) < 0.05 || Math.abs(v - Math.round(v)) < 0.06;
+      return mix(grout ? mix(c, rgb('#5a564e'), 0.5) : c, rgb('#6a6458'), noise(x / 8, y / 4, seed) * 0.08);
+    },
+    h: (x, y) => noise(x / 6, y / 3, seed + 1) * 0.1,
+    spec: 0.35,
+  });
 }
 
 /** A tall window with daylight. */

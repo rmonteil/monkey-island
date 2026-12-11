@@ -61,7 +61,7 @@ function paint(): HTMLCanvasElement {
   facade(p, 128, 58, 18, '#a8b8c0', 32);
   facade(p, 186, 70, 10, '#e0c8a0', 33);
   facade(p, 256, 70, 20, '#b89070', 34);
-  p.rect(0, 92, W, 12, { albedo: (x, y) => mix(K.stoneDark, K.stone, noise(x / 3, y / 2, 35)), h: (x) => pillow(Math.floor(x / 20) * 20, 92, 19, 12, 2, 3)(x, 98) });
+  p.rect(0, 92, W, 12, { albedo: (x, y) => mix(K.stoneDark, K.stone, noise(x / 6, y / 4, 35)), h: (x) => pillow(Math.floor(x / 20) * 20, 92, 19, 12, 2, 3)(x, 98) });
   cobbles(p, 104, 40);
 
   // Firmin's stall: a cauldron on a fire, a table of bowls.

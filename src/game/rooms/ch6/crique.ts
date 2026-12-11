@@ -32,8 +32,8 @@ function paint(): HTMLCanvasElement {
   p.poly([{ x: 24, y: 38 }, { x: 31, y: 36 }, { x: 31, y: 54 }, { x: 22, y: 54 }], { albedo: rgb('#e8dcc0'), h: 6 });
   // The cliff, with three cave mouths.
   p.fill(90, 0, W, 104, (x, y) => y > 70 - (x - 90) * 0.9 + noise(x / 8, 0, 402) * 10 || x > 150, {
-    albedo: (x, y) => mix(rgb('#4a4038'), rgb('#8a7a68'), clamp01(fbm(x / 9, y / 7, 403) * 1.2 - 0.1)),
-    h: (x, y) => fbm(x / 4, y / 4, 404) * 10 + (y > 90 ? 0 : 4),
+    albedo: (x, y) => mix(rgb('#4a4038'), rgb('#8a7a68'), clamp01(fbm(x / 16, y / 12, 403) * 1.1 - 0.05)),
+    h: (x, y) => fbm(x / 7, y / 7, 404) * 6 + (y > 90 ? 0 : 4),
   });
   for (const m of MOUTHS) {
     p.fill(m.x - 20, 50, m.x + 20, MOUTH_Y + 2, (x, y) => ((x - m.x) / 17) ** 2 + ((y - MOUTH_Y) / 40) ** 2 < 1, {
@@ -45,11 +45,11 @@ function paint(): HTMLCanvasElement {
   // Black pebble beach.
   p.rect(0, 96, W, H - 96, {
     albedo: (x, y) => {
-      const c = grain(Math.floor(x / 3), Math.floor(y / 2), 405);
-      return mix(rgb('#1a1a1e'), rgb('#4a4a52'), c * 0.7 + (y < 100 ? 0.3 : 0));
+      const c = grain(Math.floor(x / 6), Math.floor(y / 3), 405);
+      return mix(mix(rgb('#22222a'), rgb('#3e3e48'), c * 0.6 + (y < 100 ? 0.3 : 0)), rgb('#16161a'), clamp01((noise(x / 14, y / 7, 406) - 0.5) * 0.8));
     },
-    h: (x, y) => { const cx = (x % 3) - 1, cy = (y % 2) - 0.5; return 1.2 - (cx * cx + cy * cy) * 0.6 + noise(x, y, 406) * 0.3; },
-    spec: 0.6,
+    h: (x, y) => { const cx = ((x % 6) - 2.5) / 3, cy = ((y % 3) - 1) / 1.5; return 1.5 - (cx * cx + cy * cy) * 0.8; },
+    spec: 0.35,
   });
   // The bald skull rock, polished by the wind.
   p.fill(48, 52, 112, 106, (x, y) => ((x - 80) / 30) ** 2 + ((y - 82) / 28) ** 2 < 1 && y < 104, {
@@ -58,10 +58,11 @@ function paint(): HTMLCanvasElement {
       const nose = Math.abs(x - 80) < 2 && y > 88 && y < 94;
       const teeth = y > 97 && y < 103 && Math.abs(x - 80) < 12 && x % 4 !== 0;
       if (eye || nose) return rgb('#14100e');
-      return teeth ? rgb('#c8c0b0') : mix(rgb('#a89a88'), rgb('#ddd4c4'), fbm(x / 6, y / 6, 407) * 0.5);
+      if (fbm(x / 7, y / 5, 408) > 0.62 && y > 86) return mix(rgb('#4a6a3a'), rgb('#6a8a4a'), noise(x / 4, y / 4, 409));
+      return teeth ? rgb('#b8ac98') : mix(rgb('#8a7a68'), rgb('#c8b8a0'), fbm(x / 8, y / 8, 407) * 0.6);
     },
     h: dome(80, 82, 30, 28, 18),
-    spec: 1.6,
+    spec: 0.35,
   });
   p.darken(0, 104, W, 110, (_x, y) => 0.7 + (y - 104) * 0.05);
   return p.toCanvas();
@@ -70,7 +71,7 @@ function paint(): HTMLCanvasElement {
 /** The glint on the bald skull. */
 function drawBack(g: CanvasRenderingContext2D, game: Game): void {
   const t = (game.time * 0.5) % 4;
-  if (t < 0.4) {
+  if (t < 0.25) {
     const r = Math.round(3 - Math.abs(t - 0.2) * 10);
     g.fillStyle = '#ffffff';
     g.fillRect(70 - r, 62, r * 2 + 1, 1); g.fillRect(70, 62 - r, 1, r * 2 + 1);

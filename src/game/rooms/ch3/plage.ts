@@ -29,7 +29,7 @@ function paint(): HTMLCanvasElement {
   daySea(p, 66, 96, 121);
   // Lighthouse on its rock, far left.
   p.fill(0, 44, 64, 96, (x, y) => y > 52 + Math.abs(x - 26) * 0.5 + noise(x / 4, 0, 122) * 6, {
-    albedo: (x, y) => mix(rgb('#5a5450'), rgb('#9a9088'), fbm(x / 5, y / 5, 123)), h: (x, y) => fbm(x / 3, y / 3, 124) * 6,
+    albedo: (x, y) => mix(rgb('#5a5450'), rgb('#9a9088'), fbm(x / 5, y / 5, 123)), h: (x, y) => fbm(x / 6, y / 6, 124) * 4,
   });
   p.poly([{ x: 20, y: 56 }, { x: 34, y: 56 }, { x: 32, y: 14 }, { x: 22, y: 14 }], {
     albedo: (_x, y) => ((y >> 3) % 2 ? rgb('#c83a2a') : rgb('#ece6dc')), h: (x) => cylX(19, 16, 6)(x),
@@ -115,7 +115,7 @@ function drawBack(g: CanvasRenderingContext2D, game: Game): void {
 
 const firmin = createFirmin(236, 128);
 const paulette = createPaulette(118, 130);
-const octave = createOctave(176, 118);
+const octave = createOctave(140, 118);
 const gertrudeFar = voice('gertrudeFar', 27, 54, '#e8b0e0', 0);
 
 firmin.hotspot = {
@@ -171,8 +171,8 @@ paulette.hotspot = {
 };
 
 octave.hotspot = {
-  id: 'octave', name: 'Octave', area: { x: 162, y: 62, w: 30, h: 56 },
-  walkTo: { x: 150, y: 134 }, face: 'right', defaultVerb: 'talk',
+  id: 'octave', name: 'Octave', area: { x: 126, y: 62, w: 30, h: 56 },
+  walkTo: { x: 164, y: 134 }, face: 'left', defaultVerb: 'talk',
   verbs: {
     look: (g) => g.say('Octave mime un château de sable. Il y a même des tourelles. Et un pont-levis.'),
     talk: async (g) => {

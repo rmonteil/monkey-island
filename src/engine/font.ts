@@ -7,6 +7,10 @@ const FALLBACK: Record<string, string> = {
   'ü': 'u', '’': "'", '‘': "'", '—': '-', '–': '-', ' ': ' ',
 };
 
+/** Capitals have no room for accents in the 9-row sheet: draw them above the letter. */
+const ACUTE = [[0, -2], [1, -3]], GRAVE = [[0, -3], [1, -2]], CIRC = [[-1, -2], [0, -3], [1, -2]];
+const ACCENTS: Record<string, number[][]> = { 'É': ACUTE, 'È': GRAVE, 'Ê': CIRC, 'À': GRAVE, 'Â': CIRC, 'Î': CIRC, 'Ô': CIRC, 'Ù': GRAVE };
+
 interface Glyph { w: number; sx: number }
 
 /**
@@ -83,6 +87,12 @@ class BitmapFont {
     for (const ch of text) {
       const gl = this.glyph(ch);
       if (ch !== ' ') g.drawImage(sheet, gl.sx, 0, gl.w, ROWS, x, y, gl.w, ROWS);
+      const acc = ACCENTS[ch];
+      if (acc) {
+        g.fillStyle = color;
+        const m = Math.floor((gl.w - 1) / 2);
+        for (const [dx, dy] of acc) g.fillRect(x + m + dx, y + dy, 1, 1);
+      }
       x += gl.w + 1;
     }
   }

@@ -31,8 +31,8 @@ function paint(): HTMLCanvasElement {
   stones(p, 0, 60, 140, 70, 5, 52, rgb('#6a6a70'), rgb('#9a9aa0'), 2);
   // Yard ground: packed dirt, sawdust, planks.
   p.rect(0, 100, W, H - 100, {
-    albedo: (x, y) => mix(mix(rgb('#8a7a5a'), rgb('#6a5a40'), fbm(x / 12, y / 6, 53)), rgb('#d8c08a'), clamp01((noise(x / 2, y / 2, 54) - 0.75) * 3)),
-    h: (x, y) => fbm(x / 3, y / 3, 55) * 1.5,
+    albedo: (x, y) => mix(mix(rgb('#8a7a5a'), rgb('#6a5a40'), fbm(x / 12, y / 6, 53)), rgb('#d8c08a'), clamp01((noise(x / 5, y / 5, 54) - 0.75) * 3)),
+    h: (x, y) => fbm(x / 6, y / 6, 55) * 0.8,
   });
   // Slipway rails under the ship.
   for (const ry of [104, 112]) p.rect(150, ry, 170, 3, { albedo: (x, y) => woodAt(x, y, ry, K.timber), h: cylY(ry, 3, 3) });
@@ -50,7 +50,7 @@ function paint(): HTMLCanvasElement {
       if ((y - HULL_TOP) % 5 === 4) c = rgb('#1a120a');
       const weed = fbm(x / 7, y / 4, 62) + (y - HULL_TOP) / 80;
       if (weed > 0.95) c = mix(c, rgb('#2a5a2a'), clamp01((weed - 0.95) * 4));
-      if (noise(x / 1.5, y / 1.5, 63) > 0.86 && y > 74) c = rgb('#c8c0b0'); // barnacles
+      if (noise(x / 4, y / 4, 63) > 0.86 && y > 74) c = rgb('#c8c0b0'); // barnacles
       return c;
     },
     h: (x, y) => cylY(HULL_TOP, keel(x) - HULL_TOP + 6, 12)(x, y) + pillow(0, HULL_TOP + Math.floor((y - HULL_TOP) / 5) * 5, 400, 4, 1, 1)(x, y),
@@ -61,7 +61,7 @@ function paint(): HTMLCanvasElement {
   p.rect(STERN - 2, HULL_TOP - 4, BOW - STERN - 10, 4, { albedo: (x, y) => woodAt(x, y, 64, K.woodPale), h: 13 });
   for (const mx of [206, 252]) p.rect(mx, 6, 5, HULL_TOP - 6, { albedo: (x, y) => woodAt(x, y, mx, K.timber, true), h: cylX(mx, 5, 5) });
   p.poly([{ x: 211, y: 12 }, { x: 246, y: 16 }, { x: 240, y: 40 }, { x: 214, y: 36 }], {
-    albedo: (x, y) => (noise(x / 3, y / 3, 65) > 0.78 ? rgb('#5a8ab8') : mix(rgb('#d8ccb0'), rgb('#a8987a'), noise(x / 5, y / 5, 66))),
+    albedo: (x, y) => (noise(x / 6, y / 6, 65) > 0.78 ? rgb('#5a8ab8') : mix(rgb('#d8ccb0'), rgb('#a8987a'), noise(x / 5, y / 5, 66))),
     h: (x, y) => 6 + Math.sin((x - 211) / 6) * 2 + (y - 12) * 0.05,
   });
   p.rect(150, 40, 20, 12, { albedo: (x, y) => woodAt(x, y, 67, K.timber), h: 12 }); // sterncastle

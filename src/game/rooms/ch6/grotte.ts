@@ -27,10 +27,10 @@ function paint(): HTMLCanvasElement {
   // Rock walls.
   p.rect(0, 0, W, 112, {
     albedo: (x, y) => mix(rgb('#2a2420'), rgb('#6a5a4a'), clamp01(fbm(x / 10, y / 8, 420) * 1.2 - 0.1)),
-    h: (x, y) => fbm(x / 4, y / 4, 421) * 12,
+    h: (x, y) => fbm(x / 8, y / 8, 421) * 6,
   });
   // The mouth back to the cove, bright, on the left.
-  p.fill(0, 60, 30, 112, (x, y) => ((x) / 26) ** 2 + ((y - 112) / 50) ** 2 < 1, { unlit: true, albedo: (_x, y) => mix(rgb('#d8ecf8'), rgb('#a8c8d8'), (y - 60) / 52) });
+  p.fill(0, 60, 30, 112, (x, y) => ((x) / 26) ** 2 + ((y - 112) / 50) ** 2 < 1, { unlit: true, albedo: (x, y) => mix(mix(rgb('#a8c8e8'), rgb('#5a7a9a'), clamp01(x / 26 + (y - 60) / 120)), rgb('#e8f0f8'), clamp01(1 - Math.hypot(x / 18, (y - 112) / 34)) * 0.7) });
   // Stalactites.
   for (let k = 0; k < 16; k++) {
     const x = 20 + k * 19 + Math.round(noise(k, 0, 422) * 8), len = 8 + Math.round(noise(k, 1, 423) * 22);
@@ -39,7 +39,7 @@ function paint(): HTMLCanvasElement {
   // Floor: damp sand and rock, with the pool of light.
   p.rect(0, 112, W, H - 112, {
     albedo: (x, y) => mix(rgb('#3a3028'), rgb('#7a6a54'), clamp01(noise(x / 6, y / 3, 425) * 0.5 + (1 - Math.hypot(x - 168, (y - 124) * 3) / 90) * 0.6)),
-    h: (x, y) => noise(x / 3, y / 2, 426) * 1.5, spec: 0.4,
+    h: (x, y) => noise(x / 6, y / 4, 426) * 1.5, spec: 0.4,
   });
   // The chest.
   const { x, y, w, h } = CHEST;

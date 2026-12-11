@@ -318,6 +318,9 @@ export const guichets: Room = {
   drawFront: (g, game) => {
     g.drawImage((front ??= paintFront()), 0, 0);
     if (!game.flags.visitOK) g.drawImage((grille ??= paintGrille()), 0, 0);
+    // Counters hide the clerks, not the visitor standing in front of them.
+    const h = game.hero;
+    if (h.y > 112) h.draw(g, game.scaleAt(h.y), guichets.figureEnv?.(h.x, h.y));
   },
   walkable: [{ x: 8, y: 114 }, { x: 312, y: 114 }, { x: 312, y: 142 }, { x: 8, y: 142 }],
   depth: { farY: 104, nearY: 142, farScale: 0.84, nearScale: 1 },

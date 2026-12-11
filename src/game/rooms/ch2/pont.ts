@@ -11,7 +11,7 @@ function paint(): HTMLCanvasElement {
   const p = new LitCanvas(W, H);
   p.ambient = [0.48, 0.5, 0.58];
   p.lights = [{ dir: [-0.45, -0.55, 0.7], z: 0, color: [1.15, 1.02, 0.82] }, { dir: [0.5, 0.2, 0.84], z: 0, color: [0.12, 0.16, 0.24] }] as Light[];
-  daySky(p, 62, 90, { x: 270, y: 16 });
+  daySky(p, 62, 90, { x: 46, y: 16 });
   daySea(p, 62, 100, 91);
   // Bulwark (railing) across the deck.
   planks(p, 0, 84, W, 18, 6, false, rgb('#6a4a30'), 92, 4);

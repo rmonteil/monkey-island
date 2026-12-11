@@ -31,7 +31,7 @@ const fendlair = createFendlair(OFF, 118);
 const guards = [createGuard('gardeF1', OFF, 120, PLUMES[0], '#f0a0a0'), createGuard('gardeF2', OFF, 136, PLUMES[1], '#f0e080')];
 for (const a of [baronne, cachet, fendlair, ...guards]) a.facing = 'right';
 
-const HOME = { baronne: [84, 122], cachet: [112, 132], fendlair: [56, 116], guards: [[28, 120], [36, 138]], bernard: [40, 116] };
+const HOME = { baronne: [84, 116], cachet: [112, 134], fendlair: [58, 115], guards: [[28, 116], [36, 140]], bernard: [40, 115] };
 const STEP = 16;
 
 function place(a: Actor, [x, y]: number[]): void { a.x = x; a.y = y; }

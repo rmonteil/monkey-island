@@ -2,7 +2,7 @@
 
 Prototype de jeu d'aventure point and click dans le navigateur, dans l'esprit des jeux de pirates humoristiques des années 1990 (univers, personnages et graphismes originaux).
 
-**Jouer : https://rmonteil.github.io/monkey-island/**
+**Jouer : https://sardine-borgne.robinmonteil.fr/**
 
 ## Commandes
 
